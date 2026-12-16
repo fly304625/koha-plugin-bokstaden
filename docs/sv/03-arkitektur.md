@@ -48,7 +48,7 @@ flowchart LR
 
 ## Datamodell (pluginens tabeller)
 
-Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstallation. Koha lägger till pluginets prefix, så `daily` blir `koha_plugin_bokstaden_daily`. Tabeller från förhandsversionerna 0.0.1 (`..._bokstaden_bokstaden_daily`) byter namn vid installation eller uppgradering, och deras data behålls.
+Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstallation. Koha lägger till pluginets prefix, så `daily` blir `koha_plugin_bokstaden_daily`. Tabeller från förhandsversionerna 0.0.1 (`..._bokstaden_bokstaden_daily`) byter namn vid uppgradering, och deras data behålls.
 
 | Tabell | Syfte | Personuppgifter? |
 |---|---|---|

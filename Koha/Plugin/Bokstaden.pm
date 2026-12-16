@@ -157,10 +157,55 @@ Applies schema migrations between versions.
 sub upgrade {
     my ($self) = @_;
 
-    return Koha::Plugin::Bokstaden::Schema->upgrade(
-        dbh   => C4::Context->dbh,
-        table => sub { $self->get_qualified_table_name(@_) },
-    );
+    my $dbh   = C4::Context->dbh;
+    my $table = sub { $self->get_qualified_table_name(@_) };
+
+    $self->rename_preview_tables($dbh, $table);
+
+    # On an upload through the staff interface Koha reloads only this class, so
+    # Schema may still be the module of the previous version. The 0.0.1 preview
+    # Schema does not know the short names and would create its old tables
+    # again; the rename above already gave us every table, so skip it then.
+    my $schema = 'Koha::Plugin::Bokstaden::Schema';
+    return 1 unless $schema->can('table_names');
+
+    return $schema->upgrade(dbh => $dbh, table => $table);
+}
+
+=head2 rename_preview_tables( $dbh, \&qualify )
+
+Renames tables of the 0.0.1 previews (C<..._bokstaden_bokstaden_daily>) to
+the current names (C<..._bokstaden_daily>), keeping their data. Idempotent: a
+table is renamed only when the old one exists and the new one does not.
+Returns the number of renamed tables.
+
+This lives in the main class on purpose: it must be the new version's code
+when Koha upgrades the plugin from an upload.
+
+=cut
+
+my @PREVIEW_TABLES = qw(daily quest_state town audit player);
+
+sub rename_preview_tables {
+    my ($self, $dbh, $table) = @_;
+
+    my $exists = sub {
+        my ($name) = @_;
+        my $sth    = $dbh->table_info(undef, undef, $name, 'TABLE');
+        my $row    = $sth->fetchrow_arrayref;
+        $sth->finish;
+        return $row ? 1 : 0;
+    };
+
+    my $renamed = 0;
+    for my $name (@PREVIEW_TABLES) {
+        my $old = $table->("bokstaden_$name");
+        my $new = $table->($name);
+        next if !$exists->($old) || $exists->($new);
+        $dbh->do("ALTER TABLE $old RENAME TO $new");
+        $renamed++;
+    }
+    return $renamed;
 }
 
 =head2 uninstall

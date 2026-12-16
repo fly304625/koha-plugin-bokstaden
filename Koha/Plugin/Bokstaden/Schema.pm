@@ -18,7 +18,8 @@ created only when a library enables personal mode (phase 2).
 Koha already puts the plugin name in front of every table
 (C<koha_plugin_bokstaden_daily>), so the short names here carry no
 prefix of their own. Version 0.0.1 previews used C<bokstaden_daily> and so on,
-which gave C<..._bokstaden_bokstaden_daily>; L</migrate> renames those.
+which gave C<..._bokstaden_bokstaden_daily>. The plugin's own C<upgrade>
+renames those (see L<Koha::Plugin::Bokstaden>).
 
 =cut
 
@@ -75,7 +76,6 @@ sub _ddl {
 sub install {
     my ($class, %args) = @_;
 
-    $class->migrate(%args);
     $args{dbh}->do($_) for _ddl($args{table});
     return 1;
 }
@@ -92,36 +92,13 @@ sub upgrade {
     return $class->install(%args);
 }
 
-=head2 migrate( dbh =E<gt> $dbh, table =E<gt> \&qualify )
+=head2 table_names
 
-Renames tables from the 0.0.1 previews (doubled prefix) to the current names,
-keeping their data. Idempotent: a table is renamed only when the old one
-exists and the new one does not. Returns the number of renamed tables.
+Short names of every plugin table, personal-mode table included.
 
 =cut
 
-sub migrate {
-    my ($class, %args) = @_;
-    my ($dbh,   $t)    = @args{qw(dbh table)};
-
-    my $renamed = 0;
-    for my $name (@TABLES, $PERSONAL) {
-        my $old = $t->($LEGACY_PREFIX . $name);
-        my $new = $t->($name);
-        next if !_exists($dbh, $old) || _exists($dbh, $new);
-        $dbh->do("ALTER TABLE $old RENAME TO $new");
-        $renamed++;
-    }
-    return $renamed;
-}
-
-sub _exists {
-    my ($dbh, $table) = @_;
-    my $sth = $dbh->table_info(undef, undef, $table, 'TABLE');
-    my $row = $sth->fetchrow_arrayref;
-    $sth->finish;
-    return $row ? 1 : 0;
-}
+sub table_names { return (@TABLES, $PERSONAL) }
 
 =head2 uninstall( dbh =E<gt> $dbh, table =E<gt> \&qualify )
 

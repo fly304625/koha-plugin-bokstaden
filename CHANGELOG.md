@@ -10,5 +10,5 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Frontend skeleton: accessible 2D/text view, world state, i18n (en, sv, uk).
 - 3D town: floating island with one district per branch, harbours, vans, people and a day/night cycle that follows the local clock; four styles (Cozy town, Winter, Desert planet, Neon night); library default style in the configuration and a personal style per browser; full-screen mode; district panel with quests; legend; text view that replaces the 3D scene when chosen.
 - Frontend files carry a content hash in their names (`app-<hash>.js`); the tool page finds them through `bundle.json`. This replaces the `?v=` query string, which Koha's static route rejected with 400.
-- Plugin tables use short names (`daily`, `quest_state`, `town`, `audit`); Koha adds the plugin prefix. Tables from the 0.0.1 previews with a doubled prefix are renamed on install or upgrade.
+- Plugin tables use short names (`daily`, `quest_state`, `town`, `audit`); Koha adds the plugin prefix. Tables from the 0.0.1 previews with a doubled prefix are renamed by the plugin's `upgrade()`, keeping their data.
 - CI: Perl and TypeScript lint/tests, koha-testing-docker matrix, REUSE, docs parity, external-URL guard, SBOM.
