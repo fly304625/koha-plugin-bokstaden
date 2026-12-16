@@ -16,7 +16,7 @@ use Koha::Plugin::Bokstaden::Schema;
 use Koha::Plugin::Bokstaden::Retention;
 use Koha::Plugin::Bokstaden::Snapshot;
 
-our $VERSION         = '0.0.1';
+our $VERSION         = '0.0.2';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
