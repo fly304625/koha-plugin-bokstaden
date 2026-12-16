@@ -59,14 +59,19 @@ A quest is a small, declarative JSON document:
 
 ## Themes
 
-The visual theme is pluggable. Planned: *Night town* (default), *Nordic winter village*, *Harbour town*, *Space station*. A theme is a data file + assets; it never changes game rules.
+The town is a 3D floating island: one district per branch, rivers with harbours, streets, vans and people, with daylight that follows the local clock. Four styles are available: *Cozy town* (built-in default), *Winter*, *Desert planet* (an original setting, not based on any book or film) and *Neon night*.
+
+- A style is data only (palette, roof shape, trees, carrier: boat, sled or rover, weather). It never changes game rules or what the numbers mean.
+- The library sets the default style in the plugin configuration. Each staff member can pick another style; the choice is kept in their own browser (`localStorage`), not on the server.
+- The town can be shown full screen (Esc leaves full screen).
+- Small counts stay hidden in every style: a district with fewer than *k* events shows mist instead of buildings coming to life, boats stand for groups of 5 holds, and dark lamps never reveal a count below *k*.
 
 ## Accessibility
 
 - Every 3D scene has a synchronised **2D/text view** (tables, headings, ARIA live region for changes).
 - Full keyboard control; visible focus; no information conveyed by colour alone.
 - `prefers-reduced-motion` disables camera motion and particle effects.
-- WebGL is optional: without it the 2D view is the default.
+- WebGL is optional: without it the text view is shown. The text view can also be chosen at any time, and then the 3D scene is hidden.
 - Target: WCAG 2.2 AA / EN 301 549.
 
 ## Languages

@@ -13,8 +13,8 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     sourcemap: false,
-    // three.js is loaded lazily as its own chunk; the whole bundle stays under the 400 KB gzip budget.
-    chunkSizeWarningLimit: 600,
+    // The 3D town (three.js) is loaded lazily as its own chunk; the whole bundle stays under the 400 KB gzip budget.
+    chunkSizeWarningLimit: 800,
     // Third-party licences are shipped in the SBOM and THIRD-PARTY-NOTICES, not as comments with URLs.
     license: false,
     rolldownOptions: {
@@ -33,7 +33,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/view3d.ts', 'src/main.ts'],
+      exclude: ['src/town3d.ts', 'src/main.ts'],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },
   },

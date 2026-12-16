@@ -9,7 +9,8 @@
           class="bokstaden"
           data-api-base="[% api_base | html %]"
           data-static-base="[% static_base | html %]"
-          data-version="[% version | html %]">
+          data-version="[% version | html %]"
+          data-default-theme="[% default_theme | html %]">
         <noscript>
             <p>Bokstaden needs JavaScript. / Bokstaden kräver JavaScript.</p>
         </noscript>

@@ -36,6 +36,27 @@ subtest 'with_changes validates and never touches personal mode' => sub {
     is($c->get('k_threshold'), 5, 'original object unchanged');
 };
 
+subtest 'default theme is one of the four styles' => sub {
+    is($class->new({})->get('default_theme'), 'cozy', 'cozy by default');
+    is($class->new({default_theme => 'neon'})->get('default_theme'),     'neon', 'stored style kept');
+    is($class->new({default_theme => '<script>'})->get('default_theme'), 'cozy', 'unknown style ignored');
+    is_deeply([$class->choices('default_theme')], [qw(cozy winter desert neon)], 'choices in order');
+    is_deeply([$class->choices('k_threshold')],   [],                            'integers have no choices');
+
+    my $c = $class->new({});
+    my ($new, $errors) = $c->with_changes({default_theme => 'winter'});
+    is($new->get('default_theme'), 'winter', 'valid style applied');
+    is_deeply($errors, [], 'no errors');
+
+    ($new, $errors) = $c->with_changes({default_theme => 'jungle'});
+    is($new->get('default_theme'), 'cozy', 'invalid style rejected');
+    is_deeply(
+        $errors,
+        [{key => 'default_theme', allowed => [qw(cozy winter desert neon)]}],
+        'error lists allowed styles'
+    );
+};
+
 subtest 'unknown key dies' => sub {
     throws_ok { $class->new({})->get('nope') } qr/Unknown configuration key/, 'dies';
 };

@@ -59,14 +59,19 @@ Ett uppdrag är ett litet, deklarativt JSON-dokument:
 
 ## Teman
 
-Det visuella temat är utbytbart. Planerade: *Nattstad* (standard), *Nordisk vinterby*, *Hamnstad*, *Rymdstation*. Ett tema är en datafil plus resurser; det ändrar aldrig spelreglerna.
+Staden är en svävande ö i 3D: ett kvarter per filial, floder med hamnar, gator, skåpbilar och människor, med dagsljus som följer den lokala klockan. Fyra stilar finns: *Mysig stad* (inbyggd standard), *Vinter*, *Ökenplanet* (en egen miljö, inte baserad på någon bok eller film) och *Neonnatt*.
+
+- En stil är bara data (färger, takform, träd, transportmedel: båt, släde eller rover, väder). Den ändrar aldrig spelreglerna eller vad siffrorna betyder.
+- Biblioteket väljer standardstil i pluginets inställningar. Varje anställd kan välja en annan stil; valet sparas i den egna webbläsaren (`localStorage`), inte på servern.
+- Staden kan visas i helskärm (Esc lämnar helskärm).
+- Små antal förblir dolda i alla stilar: ett kvarter med färre än *k* händelser visar dimma i stället för att husen vaknar till liv, båtar står för grupper om 5 reservationer och släckta lyktor avslöjar aldrig ett antal under *k*.
 
 ## Tillgänglighet
 
 - Varje 3D-scen har en synkroniserad **2D-/textvy** (tabeller, rubriker, ARIA live-region för förändringar).
 - Full tangentbordsstyrning; synligt fokus; ingen information förmedlas enbart med färg.
 - `prefers-reduced-motion` stänger av kamerarörelser och partikeleffekter.
-- WebGL är valfritt: utan det är 2D-vyn standard.
+- WebGL är valfritt: utan det visas textvyn. Textvyn kan också väljas när som helst, och då döljs 3D-scenen.
 - Mål: WCAG 2.2 AA / EN 301 549.
 
 ## Språk

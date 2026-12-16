@@ -2,6 +2,14 @@
     SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 %]
+[% BLOCK theme_name %]
+    [%~ SWITCH t ~%]
+        [%~ CASE 'cozy' %]Cozy town / Mysig stad
+        [%~ CASE 'winter' %]Winter / Vinter
+        [%~ CASE 'desert' %]Desert planet / Ökenplanet
+        [%~ CASE 'neon' %]Neon night / Neonnatt
+    [%~ END ~%]
+[% END %]
 [% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Bokstaden: configuration" %]
     <h1>Bokstaden</h1>
 
@@ -15,7 +23,11 @@
         <div class="alert alert-warning" role="alert">
             <ul>
                 [% FOREACH e IN errors %]
-                    <li>[% e.key | html %]: [% e.min | html %]–[% e.max | html %]</li>
+                    [% IF e.allowed %]
+                        <li>[% e.key | html %]: [% e.allowed.join(', ') | html %]</li>
+                    [% ELSE %]
+                        <li>[% e.key | html %]: [% e.min | html %]–[% e.max | html %]</li>
+                    [% END %]
                 [% END %]
             </ul>
         </div>
@@ -29,6 +41,19 @@
 
         <fieldset class="rows">
             <ol>
+                <li>
+                    <label for="default_theme">Default town style / Standardstil för staden:</label>
+                    <select id="default_theme" name="default_theme">
+                        [% FOREACH theme IN themes %]
+                            [% IF theme == config.default_theme %]
+                                <option value="[% theme | html %]" selected="selected">[% PROCESS theme_name t=theme %]</option>
+                            [% ELSE %]
+                                <option value="[% theme | html %]">[% PROCESS theme_name t=theme %]</option>
+                            [% END %]
+                        [% END %]
+                    </select>
+                    <div class="hint">Each staff member can pick another style in their own browser. / Varje anställd kan välja en annan stil i sin egen webbläsare.</div>
+                </li>
                 <li>
                     <label for="k_threshold">Hide counts below / Dölj antal under:</label>
                     <input type="number" id="k_threshold" name="k_threshold" min="3" max="50" required

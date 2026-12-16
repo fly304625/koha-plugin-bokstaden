@@ -85,8 +85,9 @@ sub tool {
         api_base => '/api/v1/contrib/' . $self->api_namespace,
 
         # Koha serves static_routes under /contrib/<namespace>/static + the file's path in the bundle.
-        static_base => '/api/v1/contrib/' . $self->api_namespace . '/static/assets',
-        version     => $VERSION,
+        static_base   => '/api/v1/contrib/' . $self->api_namespace . '/static/assets',
+        version       => $VERSION,
+        default_theme => $self->config->get('default_theme'),
     );
 
     return $self->output_html($template->output);
@@ -121,7 +122,11 @@ sub configure {
     }
 
     my $template = $self->get_template({file => 'templates/configure.tt'});
-    $template->param(config => $config->to_hashref, errors => \@errors,);
+    $template->param(
+        config => $config->to_hashref,
+        errors => \@errors,
+        themes => [Koha::Plugin::Bokstaden::Config->choices('default_theme')],
+    );
 
     return $self->output_html($template->output);
 }

@@ -11,7 +11,8 @@ Koha::Plugin::Bokstaden::Config - validated configuration with safe defaults
 
 =head1 DESCRIPTION
 
-Immutable value object. Unknown keys are ignored, invalid values fall back to
+Immutable value object. Settings are integers within a range, or one of a
+fixed list of words. Unknown keys are ignored, invalid values fall back to
 the defaults on load and are reported as errors on change.
 
 =cut
@@ -26,9 +27,13 @@ my %SPEC = (
     cache_seconds           => [60,  30, 600],
 );
 
+# key => [ default, allowed... ]; a setting that is one of a fixed list of words.
+my %CHOICES = (default_theme => [qw(cozy cozy winter desert neon)],);
+
 # Personal mode is switched on through its own attested flow (phase 2),
 # never through the generic form.
-my @EDITABLE = qw(k_threshold retention_daily_days retention_personal_days holds_waiting_days cache_seconds);
+my @EDITABLE
+    = qw(default_theme k_threshold retention_daily_days retention_personal_days holds_waiting_days cache_seconds);
 
 =head1 CLASS METHODS
 
@@ -39,7 +44,7 @@ All configuration keys.
 =cut
 
 sub all_keys {
-    my @keys = sort keys %SPEC;
+    my @keys = sort(keys %SPEC, keys %CHOICES);
     return @keys;
 }
 
@@ -67,6 +72,10 @@ sub new {
         my $value = $stored->{$key};
         $values{$key} = _valid($key, $value) ? 0 + $value : $SPEC{$key}[0];
     }
+    for my $key (keys %CHOICES) {
+        my $value = $stored->{$key};
+        $values{$key} = _valid($key, $value) ? $value : $CHOICES{$key}[0];
+    }
 
     return bless {values => \%values}, $class;
 }
@@ -79,7 +88,7 @@ sub new {
 
 sub get {
     my ($self, $key) = @_;
-    die "Unknown configuration key '$key'\n" unless exists $SPEC{$key};
+    die "Unknown configuration key '$key'\n" unless exists $SPEC{$key} || exists $CHOICES{$key};
     return $self->{values}{$key};
 }
 
@@ -98,7 +107,11 @@ sub with_changes {
     for my $key (@EDITABLE) {
         next unless defined $input->{$key} && length $input->{$key};
         if (_valid($key, $input->{$key})) {
-            $values{$key} = 0 + $input->{$key};
+            $values{$key} = $CHOICES{$key} ? $input->{$key} : 0 + $input->{$key};
+        }
+        elsif ($CHOICES{$key}) {
+            my (undef, @allowed) = @{$CHOICES{$key}};
+            push @errors, {key => $key, allowed => \@allowed};
         }
         else {
             my (undef, $min, $max) = @{$SPEC{$key}};
@@ -107,6 +120,19 @@ sub with_changes {
     }
 
     return ((ref $self)->new(\%values), \@errors);
+}
+
+=head2 choices( $key )
+
+The allowed words of a choice setting, in display order; empty for integers.
+
+=cut
+
+sub choices {
+    my ($class, $key) = @_;
+    return () unless $CHOICES{$key};
+    my (undef, @allowed) = @{$CHOICES{$key}};
+    return @allowed;
 }
 
 =head2 to_hashref
@@ -128,6 +154,11 @@ sub to_storable {
 
 sub _valid {
     my ($key, $value) = @_;
+    if (my $choice = $CHOICES{$key}) {
+        return 0 unless defined $value;
+        my (undef, @allowed) = @{$choice};
+        return (grep { $_ eq $value } @allowed) ? 1 : 0;
+    }
     return 0 unless defined $value && $value =~ /\A[0-9]{1,6}\z/;
     my (undef, $min, $max) = @{$SPEC{$key}};
     return $value >= $min && $value <= $max;
