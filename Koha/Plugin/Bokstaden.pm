@@ -18,7 +18,7 @@ use Koha::Plugin::Bokstaden::Retention;
 use Koha::Plugin::Bokstaden::Snapshot;
 use Koha::Plugin::Bokstaden::Town;
 
-our $VERSION         = '0.0.4';
+our $VERSION         = '0.0.5';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -100,9 +100,12 @@ Thanks between branch teams.
 
 sub town {
     my ($self) = @_;
+    my $config = $self->config;
     return Koha::Plugin::Bokstaden::Town->new(
-        dbh   => C4::Context->dbh,
-        table => sub { $self->get_qualified_table_name(@_) },
+        dbh         => C4::Context->dbh,
+        table       => sub { $self->get_qualified_table_name(@_) },
+        per_day     => $config->get('thanks_per_day'),
+        per_session => $config->get('thanks_mode') eq 'session' ? 1 : 0,
     );
 }
 
@@ -153,15 +156,17 @@ sub configure {
         }
         else {
             $self->store_data($new_config->to_storable);
+            $self->town->forget_all_marks if $new_config->get('thanks_mode') ne 'session';
             return $self->go_home;
         }
     }
 
     my $template = $self->get_template({file => 'templates/configure.tt'});
     $template->param(
-        config => $config->to_hashref,
-        errors => \@errors,
-        themes => [Koha::Plugin::Bokstaden::Config->choices('default_theme')],
+        config       => $config->to_hashref,
+        errors       => \@errors,
+        themes       => [Koha::Plugin::Bokstaden::Config->choices('default_theme')],
+        thanks_modes => [Koha::Plugin::Bokstaden::Config->choices('thanks_mode')],
     );
 
     return $self->output_html($template->output);
@@ -355,6 +360,10 @@ step is idempotent.
 into it (L</migrate_decorations>) and C<quest_state>, C<wallet> and C<decor>
 are dropped.
 
+=item 0.0.5: thanks are limited per receiving branch by default; the session
+marks of 0.0.4 are deleted unless the library chose the C<session> mode
+(L</forget_thanks_marks>).
+
 =back
 
 =cut
@@ -368,7 +377,27 @@ sub upgrade {
     $self->rename_preview_tables($dbh, $table);
     $dbh->do($_) for _ddl($table);
     $self->migrate_decorations($dbh, $table);
+    $self->forget_thanks_marks($dbh, $table);
     return 1;
+}
+
+=head2 forget_thanks_marks( $dbh, \&qualify )
+
+0.0.4 to 0.0.5: thanks are limited per receiving branch only, unless the
+library chose the C<session> mode. In that default case the session marks
+and keys of 0.0.4 are deleted. Reads the stored setting directly, because
+on upgrade the other modules may still be the previous version's.
+
+=cut
+
+sub forget_thanks_marks {
+    my ($self, $dbh, $table) = @_;
+
+    return if ($self->retrieve_data('thanks_mode') // q{}) eq 'session';
+    for my $name (qw(thanks_key thanks_mark)) {
+        $dbh->do('DELETE FROM ' . $table->($name)) if _table_exists($dbh, $table->($name));
+    }
+    return;
 }
 
 =head2 rename_preview_tables( $dbh, \&qualify )
@@ -488,7 +517,9 @@ sub cronjob_nightly {
     Koha::Plugin::Bokstaden::Snapshot->store_yesterday(dbh => $dbh, table => $table);
     my $game = $self->game;
     $game->tick;
-    $self->town->forget_marks($game->today);
+    my $town = $self->town;
+    if   ($config->get('thanks_mode') eq 'session') { $town->forget_marks($game->today) }
+    else                                            { $town->forget_all_marks }
     Koha::Plugin::Bokstaden::Retention->purge(dbh => $dbh, table => $table, config => $config);
 
     return;

@@ -20,6 +20,7 @@ export interface Words {
   readonly title: string;
   readonly banner: string;
   readonly source: string;
+  readonly badge: string;
   readonly worlds: PerWorld<string>;
   readonly worldLine: PerWorld<string>;
   readonly days: readonly string[];
@@ -121,6 +122,7 @@ const uk: Words = {
   banner:
     'Демо гри. Вигадані філії й числа, усе рахується у вашому браузері; «Koha» тут лише імітація. Нічого нікуди не надсилається.',
   source: 'Вихідний код',
+  badge: 'Демо',
   worlds: { city: 'Місто', dunes: 'Караван крізь дюни', deep: 'Підводна експедиція', sky: 'Небесні острови' },
   worldLine: {
     city: 'Бібліотека як місто, яке команда будує разом.',
@@ -377,6 +379,7 @@ const en: Words = {
   banner:
     'Game demo. Made-up branches and numbers, computed in your browser; "Koha" here is only a stand-in. Nothing is sent anywhere.',
   source: 'Source code',
+  badge: 'Demo',
   worlds: { city: 'Town', dunes: 'Caravan across the dunes', deep: 'Undersea expedition', sky: 'Sky islands' },
   worldLine: {
     city: 'The library as a town the team builds together.',
@@ -638,6 +641,7 @@ const sv: Words = {
   banner:
     'Speldemo. Påhittade filialer och siffror som räknas fram i din webbläsare; ”Koha” är här bara en attrapp. Inget skickas någonstans.',
   source: 'Källkod',
+  badge: 'Demo',
   worlds: { city: 'Staden', dunes: 'Karavanen över dynerna', deep: 'Undervattensexpeditionen', sky: 'Himmelsöarna' },
   worldLine: {
     city: 'Biblioteket som en stad som laget bygger tillsammans.',
@@ -876,6 +880,15 @@ const sv: Words = {
 };
 
 export const WORDS: Readonly<Record<Lang, Words>> = { en, sv, uk };
+
+/** The first of the given language tags (most preferred first) that the plugin speaks, or English. */
+export function pickLang(tags: readonly string[]): Lang {
+  for (const tag of tags) {
+    const base = tag.toLowerCase().slice(0, 2);
+    if (base === 'sv' || base === 'uk' || base === 'en') return base;
+  }
+  return 'en';
+}
 
 export function detectLang(tag: string | null | undefined): Lang {
   const base = (tag ?? '').toLowerCase().slice(0, 2);

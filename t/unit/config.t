@@ -36,6 +36,25 @@ subtest 'with_changes validates and never touches personal mode' => sub {
     is($c->get('k_threshold'), 5, 'original object unchanged');
 };
 
+subtest 'thanks are limited per branch by default' => sub {
+    my $c = $class->new({});
+    is($c->get('thanks_mode'),    'district', 'per branch only, no session marks');
+    is($c->get('thanks_per_day'), 20,         '20 a day');
+    is_deeply([$class->choices('thanks_mode')], [qw(district session)], 'two modes');
+
+    my ($new, $errors) = $c->with_changes({thanks_mode => 'session', thanks_per_day => 5});
+    is($new->get('thanks_mode'),    'session', 'session mode can be chosen');
+    is($new->get('thanks_per_day'), 5,         'limit can be changed');
+    is_deeply($errors, [], 'no errors');
+
+    (undef, $errors) = $c->with_changes({thanks_mode => 'person', thanks_per_day => 0});
+    is_deeply(
+        $errors,
+        [{key => 'thanks_mode', allowed => [qw(district session)]}, {key => 'thanks_per_day', min => 1, max => 500}],
+        'unknown mode and zero limit refused'
+    );
+};
+
 subtest 'default world is one of the four worlds' => sub {
     is($class->new({})->get('default_theme'), 'city', 'the town by default');
     is($class->new({default_theme => 'deep'})->get('default_theme'),     'deep', 'stored world kept');

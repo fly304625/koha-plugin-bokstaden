@@ -55,6 +55,35 @@
                     <div class="hint">Each staff member can pick another world in their own browser; the rules are the same in every world. / Varje anställd kan välja en annan värld i sin egen webbläsare; reglerna är desamma i alla världar.</div>
                 </li>
                 <li>
+                    <label for="thanks_mode">Thanks limit / Gräns för tack / Ліміт подяк:</label>
+                    <select id="thanks_mode" name="thanks_mode" aria-describedby="thanks_mode_hint">
+                        [% FOREACH mode IN thanks_modes %]
+                            <option value="[% mode | html %]"[% IF mode == config.thanks_mode %] selected="selected"[% END %]>
+                                [%~ IF mode == 'session' ~%]
+                                    One per login session and branch a day / Ett per inloggning och filial om dagen / Одна на день від сесії для кожної філії
+                                [%~ ELSE ~%]
+                                    Per branch only (recommended) / Bara per filial (rekommenderas) / Лише на філію (рекомендовано)
+                                [%~ END ~%]
+                            </option>
+                        [% END %]
+                    </select>
+                    <div class="hint" id="thanks_mode_hint">
+                        Per branch only: the server counts only how many thanks a branch received today and stores nothing about who thanked; the browser remembers which branches it thanked.
+                        One per session: also stops the same login session from thanking a branch twice. For that the server keeps, until the end of the day, a keyed mark of the session and the thanked branch. During that day, someone with access to the database and Koha's session table could find out which branches a session thanked. The marks are deleted when the day changes.
+                        <br />
+                        <span lang="sv">Bara per filial: servern räknar bara hur många tack en filial fått i dag och sparar inget om vem som tackade; webbläsaren minns vilka filialer den tackat.
+                        Ett per inloggning: hindrar också samma inloggning från att tacka en filial två gånger. För det sparar servern dagen ut ett nyckelat märke av sessionen och den tackade filialen. Under den dagen kan den som har åtkomst till databasen och Kohas sessionstabell ta reda på vilka filialer en session tackade. Märkena raderas när dagen byts.</span>
+                        <br />
+                        <span lang="uk">Лише на філію: сервер рахує тільки, скільки подяк філія отримала сьогодні, і нічого не зберігає про те, хто дякував; браузер пам'ятає, яким філіям уже подякував.
+                        Одна від сесії: ще й не дає тій самій сесії подякувати філії двічі. Для цього сервер до кінця дня зберігає ключовану позначку сесії й філії. Протягом цього дня людина з доступом до бази даних і таблиці сесій Koha може дізнатися, яким філіям дякувала сесія. Позначки видаляються зі зміною дня.</span>
+                    </div>
+                </li>
+                <li>
+                    <label for="thanks_per_day">Thanks a branch can receive per day / Tack en filial kan få per dag / Подяк, які філія може отримати за день:</label>
+                    <input type="number" id="thanks_per_day" name="thanks_per_day" min="1" max="500" required
+                           value="[% config.thanks_per_day | html %]" />
+                </li>
+                <li>
                     <label for="k_threshold">Hide counts below / Dölj antal under:</label>
                     <input type="number" id="k_threshold" name="k_threshold" min="3" max="50" required
                            value="[% config.k_threshold | html %]" />

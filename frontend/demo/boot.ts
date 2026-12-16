@@ -8,14 +8,18 @@ import '../src/styles.css';
 import './demo.css';
 import { el } from '../src/dom';
 import { startApp, type Memory } from '../src/app';
-import { detectLang, LANG_NAMES, LANGS, WORDS } from '../src/i18n';
+import { detectLang, LANG_NAMES, LANGS, pickLang, WORDS } from '../src/i18n';
 import { isThemeId, type ThemeId } from '../src/themes';
 import { Game } from './sim';
 
 const SOURCE_URL = 'https://github.com/fly304625/koha-plugin-bokstaden';
 
 const params = new URLSearchParams(window.location.search);
-const lang = detectLang(params.get('lang') ?? navigator.language);
+// The language in the address wins; otherwise the browser's preferred languages, in order; otherwise English.
+const askedLang = params.get('lang');
+const lang = askedLang
+  ? detectLang(askedLang)
+  : pickLang(navigator.languages.length ? navigator.languages : [navigator.language]);
 const asked = params.get('world');
 const theme: ThemeId = isThemeId(asked) ? asked : 'dunes';
 const words = WORDS[lang];
@@ -31,7 +35,7 @@ function banner(): HTMLElement {
     nav.append(a);
   }
   nav.append(el('a', { href: SOURCE_URL }, words.source));
-  return el('header', { class: 'demo-banner' }, el('strong', {}, 'Demo'), el('span', {}, words.banner), nav);
+  return el('header', { class: 'demo-banner' }, el('strong', {}, words.badge), el('span', {}, words.banner), nav);
 }
 
 /** The demo forgets everything on reload. */

@@ -36,7 +36,7 @@ flowchart LR
 | `Bokstaden::Controller::Game` | REST-kontroller för spelets handlingar och tack | Kontrollerar CSRF, hittar filialen den anställda är inloggad på, översätter avslag till 400/403/409/429 |
 | `Bokstaden::Rules` | Spelets regler utan databas: byggnader, inkomst, uppdrag, stormar | Rena funktioner och konstanter; enhetstestade |
 | `Bokstaden::Game` | Tillämpar reglerna på pluginens tabeller: speldagen, ögonblicksbilden, handlingarna | En transaktion per handling; villkorade uppdateringar så att resurser aldrig blir negativa |
-| `Bokstaden::Town` | Tack: antal per dag, regeln "en gång per dag" på servern | Sparar ingen avsändare; se integritet |
+| `Bokstaden::Town` | Tack: antal och tak per filial och dag; valfri regel "en gång per dag" per session | Sparar ingen avsändare; se integritet |
 | `Bokstaden::Service::World` | Bygger världsmodellen från aggregat | Rena funktioner där det går; databaskopplingen injiceras för testbarhet |
 | `Bokstaden::Metrics::*` | En modul per mätvärde (väntande reservationer, försenade lån, aktivitet …) | Returnerar antal per filial; granskad SQL med platshållare |
 | `Bokstaden::Privacy` | Undertryckning av små tal, HMAC-pseudonymer, gallringsregler | Enda modulen som får hantera personalens identiteter |
@@ -65,7 +65,7 @@ Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstall
 | `storm` | En rad per vecka: slag, mål, damm, utfall, belöning, kapitel | Nej |
 | `season` | Säsongsnummer, start, stadsnivå, stormar som hållits tillbaka | Nej |
 | `thanks` | Mottagna tack per filial och dag; avsändaren sparas inte | Nej |
-| `thanks_key`, `thanks_mark` | Dagens slumpnyckel och nyckelade märken för regeln "ett tack per dag"; raderas när dagen byts | Nej (se integritet) |
+| `thanks_key`, `thanks_mark` | Bara i det valfria tackläget "ett per inloggning": dagens slumpnyckel och nyckelade märken; raderas när dagen byts och töms när läget är av | Nej (se integritet) |
 | `player` | **Endast personligt läge**: HMAC-pseudonym, räknare, samtyckesflagga | Ja (pseudonymt) — skapas först när personligt läge aktiveras |
 
 Version 0.0.4 flyttar utsmyckningarna från 0.0.3 till byggda tomter (bänk och blomsterrabatt blir en lästrädgård), gör var tionde mynt till 1 gnista och tar bort `quest_state`, `wallet` och `decor`.
@@ -82,7 +82,7 @@ Version 0.0.4 flyttar utsmyckningarna från 0.0.3 till byggda tomter (bänk och 
 | POST | `/gift` | `catalogue` | Bro: ge 10 av den största resursen till grannfilialen |
 | POST | `/dam` | `catalogue` | Lägg 10 av den största resursen i veckans damm |
 | POST | `/storm` | `catalogue` | Fyr: välj vilken av de två förutsagda stormarna staden möter |
-| POST | `/thanks` | `catalogue` | Tacka ett annat filiallag, en gång per dag och session; avsändaren sparas inte |
+| POST | `/thanks` | `catalogue` | Tacka ett annat filiallag, med ett tak per mottagande filial och dag; avsändaren sparas inte |
 | GET | `/quests` | `catalogue` | Aktiva uppdrag med framsteg |
 | GET | `/me` | `catalogue` | Endast personligt läge: egna framsteg (404 när avstängt) |
 | PUT | `/me/preferences` | `catalogue` | Endast personligt läge: tema, reducerad rörelse, avregistrering |

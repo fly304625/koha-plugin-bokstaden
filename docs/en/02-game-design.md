@@ -124,8 +124,8 @@ The game day is the library's real day. The first visit of the day (or the night
 
 ### Thanks
 
-- Any staff member can thank another branch's team once a day per branch. The district shows floating lanterns for the thanks of the last 7 days (at most 12). There is no free text. A branch can receive at most 50 thanks a day.
-- The server keeps the "once a day" rule per Koha session without storing who thanked: see [privacy](06-privacy-and-legal.md#gdpr--staff-data).
+- Any staff member can thank another branch's team once a day per branch. The district shows floating lanterns for the thanks of the last 7 days (at most 12). There is no free text. A branch can receive at most 20 thanks a day (the library can set another number).
+- By default the server counts thanks per branch only and stores nothing about who thanked; the browser remembers which branches it thanked today. A library can switch on a stricter check per Koha session: see [privacy](06-privacy-and-legal.md#gdpr--staff-data).
 - The audit trail records what changed in the town, never who changed it.
 
 ## Worlds

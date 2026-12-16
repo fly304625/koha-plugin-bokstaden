@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-16
+
+### Changed
+- Thanks are limited per receiving branch and day only (20 by default, set in the configuration); the server stores nothing about who thanked, and the browser remembers which branches it thanked today. The "one per login session" check from 0.0.4 is now an option in the configuration, with a privacy note next to it. Upgrading deletes the session marks of 0.0.4 unless that option was chosen.
+- The public demo picks the first of the browser's preferred languages that it speaks (English otherwise), and its badge is translated.
+
+## [0.0.4] and earlier - 2026-12-16
+
 ### Added
 - Project foundation: documentation in English and Swedish, ADR-0001…0004, legal and privacy templates.
 - Plugin skeleton: install/upgrade/uninstall, tool page, `GET /world` (team mode), privacy and crypto modules, nightly retention purge.

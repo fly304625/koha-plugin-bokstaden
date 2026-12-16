@@ -124,8 +124,8 @@ Speldagen är bibliotekets verkliga dag. Dagens första besök (eller det nattli
 
 ### Tack
 
-- Alla anställda kan tacka ett annat filiallag en gång per dag och filial. Kvarteret visar svävande lyktor för tacken under de senaste 7 dagarna (högst 12). Det finns ingen fritext. En filial kan få högst 50 tack per dag.
-- Servern håller regeln "en gång per dag" per Koha-session utan att spara vem som tackade: se [integritet](06-integritet-och-juridik.md#gdpr--personalens-uppgifter).
+- Alla anställda kan tacka ett annat filiallag en gång per dag och filial. Kvarteret visar svävande lyktor för tacken under de senaste 7 dagarna (högst 12). Det finns ingen fritext. En filial kan få högst 20 tack per dag (biblioteket kan välja ett annat antal).
+- Som standard räknar servern tack bara per filial och sparar inget om vem som tackade; webbläsaren minns vilka filialer den tackat i dag. Ett bibliotek kan slå på en striktare kontroll per Koha-session: se [integritet](06-integritet-och-juridik.md#gdpr--personalens-uppgifter).
 - Granskningsloggen visar vad som ändrades i staden, aldrig vem som ändrade det.
 
 ## Världar

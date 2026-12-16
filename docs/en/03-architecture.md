@@ -36,7 +36,7 @@ flowchart LR
 | `Bokstaden::Controller::Game` | REST controller for the game actions and thanks | Checks CSRF, finds the branch the staff member is logged in at, maps refusals to 400/403/409/429 |
 | `Bokstaden::Rules` | The game rules without a database: buildings, income, tasks, storms | Pure functions and constants; unit-tested |
 | `Bokstaden::Game` | Applies the rules to the plugin tables: the game day, snapshot, actions | One transaction per action; guarded updates so resources never go below zero |
-| `Bokstaden::Town` | Thanks: daily counts, the server-side once-a-day rule | Stores no sender; see privacy |
+| `Bokstaden::Town` | Thanks: daily counts and limit per branch; optional once-a-day rule per session | Stores no sender; see privacy |
 | `Bokstaden::Service::World` | Builds the world model from aggregates | Pure functions where possible; DB handle injected for testability |
 | `Bokstaden::Metrics::*` | One module per metric (holds waiting, overdues, activity…) | Each returns counts per branch; reviewed SQL with placeholders |
 | `Bokstaden::Privacy` | Small-number suppression, HMAC pseudonyms, retention rules | The only module allowed to touch staff identifiers |
@@ -65,7 +65,7 @@ All tables are created with `get_qualified_table_name()` and dropped on uninstal
 | `storm` | One row per week: kind, goal, dam, outcome, reward, chapter | No |
 | `season` | Season number, start, town level, storms held back | No |
 | `thanks` | Thanks received per branch and day; the sender is not stored | No |
-| `thanks_key`, `thanks_mark` | Random key of the day and keyed marks for the once-a-day thanks rule; deleted when the day changes | No (see privacy) |
+| `thanks_key`, `thanks_mark` | Only in the optional "one per session" thanks mode: random key of the day and keyed marks; deleted when the day changes, and emptied when the mode is off | No (see privacy) |
 | `player` | **Personal mode only**: HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous) — created only when personal mode is enabled |
 
 Version 0.0.4 moves the 0.0.3 decorations to built plots (bench and flower bed become a reading garden), turns every 10 coins into 1 spark and drops `quest_state`, `wallet` and `decor`.
@@ -82,7 +82,7 @@ Version 0.0.4 moves the 0.0.3 decorations to built plots (bench and flower bed b
 | POST | `/gift` | `catalogue` | Bridge: give 10 of the largest resource to the neighbouring branch |
 | POST | `/dam` | `catalogue` | Put 10 of the largest resource into this week's dam |
 | POST | `/storm` | `catalogue` | Lighthouse: choose which of the two forecast storms the town meets |
-| POST | `/thanks` | `catalogue` | Thank another branch's team, once a day per session; the sender is not stored |
+| POST | `/thanks` | `catalogue` | Thank another branch's team, limited per receiving branch and day; the sender is not stored |
 | GET | `/quests` | `catalogue` | Active quests with progress |
 | GET | `/me` | `catalogue` | Personal mode only: own progress (404 when disabled) |
 | PUT | `/me/preferences` | `catalogue` | Personal mode only: theme, reduced motion, opt-out |

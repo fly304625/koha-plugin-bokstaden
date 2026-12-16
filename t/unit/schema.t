@@ -9,6 +9,7 @@
 
 use Modern::Perl;
 use Test::More;
+use Test::Exception;
 use DBI;
 
 BEGIN {
@@ -87,6 +88,41 @@ subtest '0.0.3 decorations and coins move into the game' => sub {
     is_deeply(tables($db), [qw(t_plot t_stock)], 'old tables dropped');
     $plugin->migrate_decorations($db, $t);
     is($db->selectrow_array('SELECT COUNT(*) FROM t_plot'), 2, 'a second run changes nothing');
+};
+
+subtest '0.0.5 forgets the session marks unless the library chose them' => sub {
+    my $db   = DBI->connect('dbi:SQLite::memory:', q{}, q{}, {RaiseError => 1, AutoCommit => 1, PrintError => 0});
+    my $t    = sub { 't_' . shift };
+    my $fill = sub {
+        $db->do($_)
+            for (
+            'CREATE TABLE IF NOT EXISTS t_thanks_key (day TEXT, k TEXT)',
+            'CREATE TABLE IF NOT EXISTS t_thanks_mark (day TEXT, mark TEXT)',
+            q{INSERT INTO t_thanks_key VALUES ('2026-12-16', 'aa')},
+            q{INSERT INTO t_thanks_mark VALUES ('2026-12-16', 'v1.hmac-sha256:00')},
+            );
+    };
+    my $count = sub {
+        $db->selectrow_array('SELECT COUNT(*) FROM t_thanks_key')
+            + $db->selectrow_array('SELECT COUNT(*) FROM t_thanks_mark');
+    };
+
+    my $mode;
+    no warnings qw(redefine once);    ## no critic (TestingAndDebugging::ProhibitNoWarnings)
+    local *Koha::Plugin::Bokstaden::retrieve_data = sub { return $mode };
+
+    $fill->();
+    $plugin->forget_thanks_marks($db, $t);
+    is($count->(), 0, 'nothing chosen: per branch only, marks deleted');
+
+    $mode = 'session';
+    $fill->();
+    $plugin->forget_thanks_marks($db, $t);
+    is($count->(), 2, 'session mode chosen: marks kept');
+
+    my $empty = DBI->connect('dbi:SQLite::memory:', q{}, q{}, {RaiseError => 1, AutoCommit => 1, PrintError => 0});
+    $mode = undef;
+    lives_ok { $plugin->forget_thanks_marks($empty, $t) } 'no tables yet: nothing to do';
 };
 
 $dbh->do("CREATE TABLE koha_plugin_bokstaden_$_ (x INT)") for qw(wallet decor thanks stock);

@@ -18,7 +18,7 @@ use Bokstaden::TestDb qw(sqlite_db table);
 use Koha::Plugin::Bokstaden::Town;
 
 my $dbh  = sqlite_db();
-my $town = Koha::Plugin::Bokstaden::Town->new(dbh => $dbh, table => \&table);
+my $town = Koha::Plugin::Bokstaden::Town->new(dbh => $dbh, table => \&table, per_session => 1);
 my $day  = '2026-12-16';
 
 sub marks { return $dbh->selectall_arrayref('SELECT day, mark FROM t_thanks_mark ORDER BY day, mark') }
@@ -66,6 +66,34 @@ subtest 'daily limit' => sub {
     is($dbh->selectrow_array('SELECT COUNT(*) FROM t_thanks_mark WHERE day = ?', undef, $day),
         0, 'a refused thanks leaves no mark');
     is($town->thanks_since($day)->{BIG}, $limit, 'capped');
+};
+
+subtest 'default: per branch only, no marks at all' => sub {
+    $town->forget_all_marks;
+    is(
+        $dbh->selectrow_array('SELECT COUNT(*) FROM t_thanks_mark')
+            + $dbh->selectrow_array('SELECT COUNT(*) FROM t_thanks_key'),
+        0,
+        'forget_all_marks empties both tables'
+    );
+
+    my $plain = Koha::Plugin::Bokstaden::Town->new(dbh => $dbh, table => \&table, per_day => 3);
+    my $day2  = '2026-12-18';
+    is_deeply($plain->thank(to => 'MPL', day => $day2, session => 'abc'), {ok => 1}, 'thanked');
+    is_deeply(
+        $plain->thank(to => 'MPL', day => $day2, session => 'abc'),
+        {ok => 1},
+        'the server does not track sessions'
+    );
+    is_deeply($plain->thank(to => 'MPL', day => $day2), {ok => 1}, 'third thanks');
+    is_deeply($plain->thank(to => 'MPL', day => $day2, session => 'xyz'), {error => 'limit'}, 'the configured limit');
+    is(
+        $dbh->selectrow_array('SELECT COUNT(*) FROM t_thanks_mark')
+            + $dbh->selectrow_array('SELECT COUNT(*) FROM t_thanks_key'),
+        0,
+        'no mark and no key were stored'
+    );
+    is($plain->thanks_since($day2)->{MPL}, 3, 'counted per branch');
 };
 
 done_testing;

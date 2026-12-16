@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { detectLang, LANGS, localize, WORDS, type Words } from '../src/i18n';
+import { detectLang, LANGS, pickLang, localize, WORDS, type Words } from '../src/i18n';
 
 /** Every text of a language, functions called with sample arguments. */
 function texts(value: unknown, path = ''): [string, string][] {
@@ -62,5 +62,17 @@ describe('i18n', () => {
     expect(w.tasks.waiting).toContain('3 dagar');
     expect(w.boatCard('9', 1, '6')).toContain('3 dagar');
     expect(w.storm.city.harbour).toBe(WORDS.sv.storm.city.harbour);
+  });
+});
+
+describe('pickLang', () => {
+  it('takes the first preferred language the plugin speaks', () => {
+    expect(pickLang(['de-DE', 'uk-UA', 'en-US'])).toBe('uk');
+    expect(pickLang(['sv-SE', 'uk'])).toBe('sv');
+    expect(pickLang(['en-GB', 'uk'])).toBe('en');
+  });
+  it('falls back to English', () => {
+    expect(pickLang(['de', 'fr'])).toBe('en');
+    expect(pickLang([])).toBe('en');
   });
 });

@@ -25,10 +25,13 @@ my %SPEC = (
     retention_personal_days => [90,  7,  365],
     holds_waiting_days      => [5,   1,  30],
     cache_seconds           => [60,  30, 600],
+    thanks_per_day          => [20,  1,  500],
 );
 
 # key => [ default, allowed... ]; a setting that is one of a fixed list of words.
-my %CHOICES = (default_theme => [qw(city city dunes deep sky)],);
+# thanks_mode: 'district' counts thanks per receiving branch only; 'session'
+# also allows one thanks per login session and branch a day (see Town).
+my %CHOICES = (default_theme => [qw(city city dunes deep sky)], thanks_mode => [qw(district district session)],);
 
 # Values of earlier versions that still mean something: the 0.0.3 styles became worlds.
 my %RENAMED = (default_theme => {cozy => 'city', winter => 'city', neon => 'city', desert => 'dunes'});
@@ -36,7 +39,8 @@ my %RENAMED = (default_theme => {cozy => 'city', winter => 'city', neon => 'city
 # Personal mode is switched on through its own attested flow (phase 2),
 # never through the generic form.
 my @EDITABLE
-    = qw(default_theme k_threshold retention_daily_days retention_personal_days holds_waiting_days cache_seconds);
+    = qw(default_theme k_threshold retention_daily_days retention_personal_days holds_waiting_days cache_seconds
+    thanks_mode thanks_per_day);
 
 =head1 CLASS METHODS
 
