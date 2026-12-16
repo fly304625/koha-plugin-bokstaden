@@ -166,7 +166,7 @@ async function start(root: HTMLElement): Promise<void> {
     } catch (error) {
       const reason = error instanceof ChangeRefused ? error.reason : '';
       const key = `error.${reason}`;
-      live.textContent = ['error.coins', 'error.taken', 'error.limit'].includes(key)
+      live.textContent = ['error.coins', 'error.taken', 'error.limit', 'error.csrf'].includes(key)
         ? t(key as MessageKey)
         : t('error.change');
     }

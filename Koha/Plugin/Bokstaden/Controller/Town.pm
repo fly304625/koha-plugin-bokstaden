@@ -11,6 +11,7 @@ use POSIX qw(strftime);
 use Try::Tiny;
 
 use C4::Context;
+use Koha::Token;
 
 use Koha::Plugin::Bokstaden;
 use Koha::Plugin::Bokstaden::Controller::World;
@@ -27,6 +28,13 @@ A staff member acts for the team of the branch they are logged in at: they
 can decorate only that district, with that team's coins. Nothing about the
 person is stored.
 
+Koha's REST API does not check CSRF tokens for cookie sessions, so every
+change here checks it itself: a request that carries a Koha session cookie
+must also send that session's token (from the staff page's
+C<E<lt>meta name="csrf-token"E<gt>>) in the C<CSRF-TOKEN> header. Requests
+without a session cookie (API clients with Basic or OAuth authentication)
+cannot be forged by another site and are not affected.
+
 =head1 METHODS
 
 =head2 build_decor
@@ -41,6 +49,8 @@ sub build_decor {
     my $c = shift->openapi->valid_input or return;
 
     return try {
+        return _refuse_csrf($c) unless _csrf_ok($c);
+
         my $branch = Koha::Plugin::Bokstaden::Controller::World::current_branch($c)
             or return $c->render(status => 403, openapi => {error => 'no_branch'});
 
@@ -69,6 +79,8 @@ sub remove_decor {
     my $c = shift->openapi->valid_input or return;
 
     return try {
+        return _refuse_csrf($c) unless _csrf_ok($c);
+
         my $branch = Koha::Plugin::Bokstaden::Controller::World::current_branch($c)
             or return $c->render(status => 403, openapi => {error => 'no_branch'});
 
@@ -93,6 +105,8 @@ sub thank {
     my $c = shift->openapi->valid_input or return;
 
     return try {
+        return _refuse_csrf($c) unless _csrf_ok($c);
+
         my $to = ($c->req->json // {})->{to} // q{};
 
         my %known = map { $_->{code} => 1 }
@@ -110,6 +124,22 @@ sub thank {
     catch {
         $c->unhandled_exception($_);
     };
+}
+
+sub _csrf_ok {
+    my ($c) = @_;
+
+    my $session = $c->cookie('CGISESSID');
+    return 1 if !$session;
+
+    my $token = $c->req->headers->header('CSRF-TOKEN');
+    return 0 if !$token;
+    return Koha::Token->new->check_csrf({session_id => $session, token => $token}) ? 1 : 0;
+}
+
+sub _refuse_csrf {
+    my ($c) = @_;
+    return $c->render(status => 403, openapi => {error => 'csrf'});
 }
 
 sub _town {
