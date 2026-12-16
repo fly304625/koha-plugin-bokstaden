@@ -25,7 +25,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq perltidy libperl-critic-perl libmodern-perl-perl \
-            libtest-exception-perl libdbd-sqlite3-perl
+            libtest-exception-perl libdbd-sqlite3-perl libmojolicious-perl
       - run: ./scripts/check-tidy.sh
       - run: perlcritic --profile .perlcriticrc Koha t
       - run: prove -I. -r t/unit
