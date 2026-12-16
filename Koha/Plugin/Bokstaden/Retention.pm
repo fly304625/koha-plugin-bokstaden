@@ -31,6 +31,9 @@ sub purge {
         = $dbh->do('DELETE FROM ' . $t->('quest_state') . ' WHERE completed_on < CURDATE() - INTERVAL ? DAY',
         undef, $daily_days) + 0;
 
+    $deleted{thanks}
+        = $dbh->do('DELETE FROM ' . $t->('thanks') . ' WHERE day < CURDATE() - INTERVAL ? DAY', undef, $daily_days) + 0;
+
     $deleted{audit}
         = $dbh->do('DELETE FROM ' . $t->('audit') . ' WHERE happened_at < NOW() - INTERVAL ? DAY', undef, $daily_days)
         + 0;

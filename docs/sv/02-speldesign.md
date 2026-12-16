@@ -57,6 +57,13 @@ Ett uppdrag är ett litet, deklarativt JSON-dokument:
 - **Lugna timmar.** Staden visar aldrig "du ligger efter"; den visar vad laget har åstadkommit.
 - **Fira laget.** Festivaler och monument är lagets händelser.
 
+## Lagets stad: mynt, utsmyckningar och tack
+
+- **Mynt.** Varje filials lag har en plånbok. Ett uppdrag som klaras en dag ger sina mynt en gång (per uppdrag, filial och dag). Plånboken sparar bara summor, så gallring av gamla data ändrar aldrig ett saldo.
+- **Utsmyckningar.** Varje kvarter har 6 parktomter. Ett lag smyckar bara sitt eget kvarter (den filial den anställda är inloggad på) och betalar med sina egna mynt: bänk med lykta (20), blomsterrabatt (30), fontän (60), lusthus (90), staty (120). Att ta bort en utsmyckning är gratis; mynten kommer inte tillbaka.
+- **Tack.** Alla anställda kan tacka ett annat filiallag en gång per dag och filial (sparas bara i webbläsaren). Kvarteret visar svävande lyktor för tacken under de senaste 7 dagarna (högst 12). Servern sparar bara hur många tack en filial fick per dag, aldrig vem som skickade dem, inte ens avsändarens filial. Det finns ingen fritext. En filial kan få högst 50 tack per dag.
+- Allt är kosmetiskt och på lagnivå. Granskningsloggen visar vad som ändrades i staden, aldrig vem som ändrade det.
+
 ## Teman
 
 Staden är en svävande ö i 3D: ett kvarter per filial, floder med hamnar, gator, skåpbilar och människor, med dagsljus som följer den lokala klockan. Fyra stilar finns: *Mysig stad* (inbyggd standard), *Vinter*, *Ökenplanet* (en egen miljö, inte baserad på någon bok eller film) och *Neonnatt*.

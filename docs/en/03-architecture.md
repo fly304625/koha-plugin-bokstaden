@@ -55,6 +55,9 @@ All tables are created with `get_qualified_table_name()` and dropped on uninstal
 | `daily` | Per-branch, per-day aggregates (counts only) | No (branch level; small numbers suppressed in output) |
 | `quest_state` | Quest progress per branch / team | No |
 | `town` | Cosmetic upgrades, unlocked monuments | No |
+| `wallet` | Team coins per branch: totals earned and spent | No |
+| `decor` | Decorations per branch and plot | No |
+| `thanks` | Thanks received per branch and day; the sender is not stored | No |
 | `player` | **Personal mode only**: HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous) — created only when personal mode is enabled |
 
 ## API (v1)
@@ -62,6 +65,9 @@ All tables are created with `get_qualified_table_name()` and dropped on uninstal
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | GET | `/world` | `catalogue` | Current town: districts, metrics, quests, cosmetic state |
+| POST | `/decor` | `catalogue` | Build a decoration in the district of the branch you are logged in at, paid with team coins |
+| DELETE | `/decor/{slot}` | `catalogue` | Clear a plot in your own district (no refund) |
+| POST | `/thanks` | `catalogue` | Thank another branch's team; the sender is not stored |
 | GET | `/quests` | `catalogue` | Active quests with progress |
 | GET | `/me` | `catalogue` | Personal mode only: own progress (404 when disabled) |
 | PUT | `/me/preferences` | `catalogue` | Personal mode only: theme, reduced motion, opt-out |

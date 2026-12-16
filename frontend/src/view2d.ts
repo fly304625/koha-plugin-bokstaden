@@ -63,10 +63,20 @@ function renderDistrict(t: Translate, d: District, headingLevel: 'h3'): HTMLElem
 }
 
 /** Renders the full, accessible text view. Replaces the container's content. */
-export function renderWorld2D(container: HTMLElement, world: World, t: Translate, locale: string): void {
+export function renderWorld2D(
+  container: HTMLElement,
+  world: World,
+  t: Translate,
+  locale: string,
+  team?: (d: District) => HTMLElement,
+): void {
   const time = new Date(world.generatedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const fragment = document.createDocumentFragment();
   fragment.append(el('p', t('generatedAt', { time }), 'bokstaden-updated'));
-  for (const d of world.districts) fragment.append(renderDistrict(t, d, 'h3'));
+  for (const d of world.districts) {
+    const section = renderDistrict(t, d, 'h3');
+    if (team) section.append(team(d));
+    fragment.append(section);
+  }
   container.replaceChildren(fragment);
 }

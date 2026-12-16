@@ -21,7 +21,10 @@
               "generated_at",
               "mode",
               "k",
-              "districts"
+              "districts",
+              "catalog",
+              "slots",
+              "you"
             ],
             "properties": {
               "schema_version": {
@@ -52,7 +55,10 @@
                     "overdues",
                     "light",
                     "rust",
-                    "quests"
+                    "quests",
+                    "coins",
+                    "decor",
+                    "thanks"
                   ],
                   "properties": {
                     "code": {
@@ -246,11 +252,412 @@
                           }
                         }
                       }
+                    },
+                    "coins": {
+                      "type": "integer"
+                    },
+                    "decor": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "slot",
+                          "item"
+                        ],
+                        "properties": {
+                          "slot": {
+                            "type": "integer"
+                          },
+                          "item": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "thanks": {
+                      "type": "integer"
                     }
+                  }
+                }
+              },
+              "catalog": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "cost"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "slots": {
+                "type": "integer"
+              },
+              "you": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch"
+                ],
+                "properties": {
+                  "branch": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
             }
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/decor": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Town#build_decor",
+      "operationId": "bokstadenBuildDecor",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Build a decoration in the district of the branch you are logged in at, paid with team coins",
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "slot",
+              "item"
+            ],
+            "properties": {
+              "slot": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item": {
+                "type": "string",
+                "maxLength": 32
+              }
+            }
+          }
+        }
+      ],
+      "consumes": [
+        "application/json"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Built",
+          "schema": {
+            "type": "object",
+            "required": [
+              "coins"
+            ],
+            "properties": {
+              "coins": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Unknown item or plot",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Plot taken or not enough coins",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/decor/{slot}": {
+    "delete": {
+      "x-mojo-to": "Bokstaden::Controller::Town#remove_decor",
+      "operationId": "bokstadenRemoveDecor",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Clear a plot in the district of the branch you are logged in at (no refund)",
+      "parameters": [
+        {
+          "name": "slot",
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "minimum": 0
+        }
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "204": {
+          "description": "Removed"
+        },
+        "404": {
+          "description": "Nothing on this plot",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/thanks": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Town#thank",
+      "operationId": "bokstadenThank",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Thank the team of another branch. The sender is not stored.",
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "to"
+            ],
+            "properties": {
+              "to": {
+                "type": "string",
+                "maxLength": 10
+              }
+            }
+          }
+        }
+      ],
+      "consumes": [
+        "application/json"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Thanked",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown or own branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "429": {
+          "description": "Daily limit reached",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
           }
         },
         "401": {

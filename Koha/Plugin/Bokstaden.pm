@@ -12,11 +12,10 @@ use Mojo::JSON qw(decode_json);
 
 use Koha::Plugin::Bokstaden::Bundle;
 use Koha::Plugin::Bokstaden::Config;
-use Koha::Plugin::Bokstaden::Schema;
 use Koha::Plugin::Bokstaden::Retention;
 use Koha::Plugin::Bokstaden::Snapshot;
 
-our $VERSION         = '0.0.2';
+our $VERSION         = '0.0.3';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -133,6 +132,94 @@ sub configure {
     return $self->output_html($template->output);
 }
 
+=head1 TABLES
+
+Koha puts the plugin name in front of every table
+(C<koha_plugin_bokstaden_daily>), so the short names here carry no
+prefix of their own.
+
+The table definitions and every migration live in this main class on purpose:
+when a new version is uploaded through the staff interface, Koha reloads only
+this class before calling C<upgrade>, so code in other modules may still be
+the previous version's.
+
+=cut
+
+my @TABLES = qw(daily quest_state town audit wallet decor thanks);
+
+# Personal-mode table: created only in phase 2, but always dropped on uninstall.
+my $PERSONAL = 'player';
+
+my $TABLE_OPTIONS = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+
+sub _ddl {
+    my ($t) = @_;
+
+    return (
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('daily') } (
+            day        DATE        NOT NULL,
+            branchcode VARCHAR(10) NOT NULL,
+            metric     VARCHAR(32) NOT NULL,
+            value      INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, branchcode, metric)
+        ) $TABLE_OPTIONS",
+
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('quest_state') } (
+            quest_id     VARCHAR(64) NOT NULL,
+            branchcode   VARCHAR(10) NOT NULL,
+            completed_on DATE        NOT NULL,
+            coins        INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (quest_id, branchcode, completed_on)
+        ) $TABLE_OPTIONS",
+
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('town') } (
+            item        VARCHAR(64) NOT NULL PRIMARY KEY,
+            unlocked_on DATE        NOT NULL
+        ) $TABLE_OPTIONS",
+
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('audit') } (
+            id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            happened_at DATETIME     NOT NULL,
+            staff_id    INT          NULL,
+            action      VARCHAR(64)  NOT NULL,
+            details     TEXT         NULL,
+            KEY happened_at (happened_at)
+        ) $TABLE_OPTIONS",
+
+        # 0.0.3: team coins per branch. Totals only, so retention never changes a balance.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('wallet') } (
+            branchcode VARCHAR(10)  NOT NULL PRIMARY KEY,
+            earned     INT UNSIGNED NOT NULL DEFAULT 0,
+            spent      INT UNSIGNED NOT NULL DEFAULT 0
+        ) $TABLE_OPTIONS",
+
+        # 0.0.3: cosmetic decorations on the plots of a district.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('decor') } (
+            branchcode VARCHAR(10)      NOT NULL,
+            slot       TINYINT UNSIGNED NOT NULL,
+            item       VARCHAR(32)      NOT NULL,
+            built_on   DATE             NOT NULL,
+            PRIMARY KEY (branchcode, slot)
+        ) $TABLE_OPTIONS",
+
+        # 0.0.3: thanks received per branch and day. The sender is never stored.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('thanks') } (
+            day        DATE         NOT NULL,
+            branchcode VARCHAR(10)  NOT NULL,
+            n          INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, branchcode)
+        ) $TABLE_OPTIONS",
+    );
+}
+
+=head2 table_names
+
+Short names of every plugin table, the personal-mode table included.
+
+=cut
+
+sub table_names { return (@TABLES, $PERSONAL) }
+
 =head2 install
 
 Creates the plugin tables.
@@ -142,15 +229,23 @@ Creates the plugin tables.
 sub install {
     my ($self) = @_;
 
-    return Koha::Plugin::Bokstaden::Schema->install(
-        dbh   => C4::Context->dbh,
-        table => sub { $self->get_qualified_table_name(@_) },
-    );
+    my $dbh = C4::Context->dbh;
+    $dbh->do($_) for _ddl(sub { $self->get_qualified_table_name(@_) });
+    return 1;
 }
 
 =head2 upgrade
 
-Applies schema migrations between versions.
+Applies the migrations, then creates any table that is still missing. Every
+step is idempotent.
+
+=over
+
+=item 0.0.2: tables of the 0.0.1 previews are renamed (L</rename_preview_tables>).
+
+=item 0.0.3: C<wallet>, C<decor> and C<thanks> are created.
+
+=back
 
 =cut
 
@@ -161,15 +256,8 @@ sub upgrade {
     my $table = sub { $self->get_qualified_table_name(@_) };
 
     $self->rename_preview_tables($dbh, $table);
-
-    # On an upload through the staff interface Koha reloads only this class, so
-    # Schema may still be the module of the previous version. The 0.0.1 preview
-    # Schema does not know the short names and would create its old tables
-    # again; the rename above already gave us every table, so skip it then.
-    my $schema = 'Koha::Plugin::Bokstaden::Schema';
-    return 1 unless $schema->can('table_names');
-
-    return $schema->upgrade(dbh => $dbh, table => $table);
+    $dbh->do($_) for _ddl($table);
+    return 1;
 }
 
 =head2 rename_preview_tables( $dbh, \&qualify )
@@ -179,9 +267,6 @@ the current names (C<..._bokstaden_daily>), keeping their data. Idempotent: a
 table is renamed only when the old one exists and the new one does not.
 Returns the number of renamed tables.
 
-This lives in the main class on purpose: it must be the new version's code
-when Koha upgrades the plugin from an upload.
-
 =cut
 
 my @PREVIEW_TABLES = qw(daily quest_state town audit player);
@@ -189,38 +274,50 @@ my @PREVIEW_TABLES = qw(daily quest_state town audit player);
 sub rename_preview_tables {
     my ($self, $dbh, $table) = @_;
 
-    my $exists = sub {
-        my ($name) = @_;
-        my $sth    = $dbh->table_info(undef, undef, $name, 'TABLE');
-        my $row    = $sth->fetchrow_arrayref;
-        $sth->finish;
-        return $row ? 1 : 0;
-    };
-
     my $renamed = 0;
     for my $name (@PREVIEW_TABLES) {
         my $old = $table->("bokstaden_$name");
         my $new = $table->($name);
-        next if !$exists->($old) || $exists->($new);
+        next if !_table_exists($dbh, $old) || _table_exists($dbh, $new);
         $dbh->do("ALTER TABLE $old RENAME TO $new");
         $renamed++;
     }
     return $renamed;
 }
 
+sub _table_exists {
+    my ($dbh, $name) = @_;
+    my $sth = $dbh->table_info(undef, undef, $name, 'TABLE');
+    my $row = $sth->fetchrow_arrayref;
+    $sth->finish;
+    return $row ? 1 : 0;
+}
+
 =head2 uninstall
 
-Drops all plugin tables. Nothing is left behind.
+Drops all plugin tables, the personal-mode table and any table left with a
+0.0.1 preview name. Nothing is left behind.
 
 =cut
 
 sub uninstall {
     my ($self) = @_;
 
-    return Koha::Plugin::Bokstaden::Schema->uninstall(
-        dbh   => C4::Context->dbh,
-        table => sub { $self->get_qualified_table_name(@_) },
-    );
+    $self->drop_tables(C4::Context->dbh, sub { $self->get_qualified_table_name(@_) });
+    return 1;
+}
+
+=head2 drop_tables( $dbh, \&qualify )
+
+=cut
+
+sub drop_tables {
+    my ($self, $dbh, $table) = @_;
+
+    for my $name (@TABLES, $PERSONAL) {
+        $dbh->do('DROP TABLE IF EXISTS ' . $table->($_)) for $name, "bokstaden_$name";
+    }
+    return;
 }
 
 =head2 cronjob_nightly

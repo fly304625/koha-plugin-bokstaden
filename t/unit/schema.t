@@ -3,9 +3,9 @@
 # SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Table renames from the 0.0.1 previews and uninstall, against an in-memory
-# SQLite database. Koha's plugin base class is stubbed: only the rename code
-# of the main class is exercised.
+# Table renames from the 0.0.1 previews and dropping tables, against an
+# in-memory SQLite database. Koha's plugin base class is stubbed: only the
+# table code of the main class is exercised.
 
 use Modern::Perl;
 use Test::More;
@@ -24,10 +24,8 @@ BEGIN {
 }
 
 use Koha::Plugin::Bokstaden;
-use Koha::Plugin::Bokstaden::Schema;
 
 my $plugin = 'Koha::Plugin::Bokstaden';
-my $schema = 'Koha::Plugin::Bokstaden::Schema';
 my $table  = sub { 'koha_plugin_bokstaden_' . shift };
 
 sub tables {
@@ -53,10 +51,14 @@ is_deeply(
 is($dbh->selectrow_array('SELECT value FROM koha_plugin_bokstaden_daily'), 7, 'data kept');
 is($plugin->rename_preview_tables($dbh, $table),                                       0, 'second run changes nothing');
 
-ok($schema->can('table_names'), 'current Schema is recognised as the new version');
-is_deeply([$schema->table_names], [qw(daily quest_state town audit player)], 'table names');
+is_deeply(
+    [$plugin->table_names],
+    [qw(daily quest_state town audit wallet decor thanks player)],
+    'every table, personal-mode table included'
+);
 
-$schema->uninstall(dbh => $dbh, table => $table);
-is_deeply(tables($dbh), [], 'uninstall drops current and preview tables');
+$dbh->do("CREATE TABLE koha_plugin_bokstaden_$_ (x INT)") for qw(wallet decor thanks);
+$plugin->drop_tables($dbh, $table);
+is_deeply(tables($dbh), [], 'drop_tables removes current and preview tables');
 
 done_testing;

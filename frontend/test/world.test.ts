@@ -13,12 +13,26 @@ describe('parseWorld', () => {
     expect(d?.activity.renew).toEqual({ value: null, below: 5 });
     expect(d?.holdsOld).toEqual({ value: 6 });
     expect(d?.quests[0]?.coins).toBe(30);
+    expect(d?.coins).toBe(70);
+    expect(d?.decor).toEqual([{ slot: 2, item: 'fountain' }]);
+    expect(d?.thanks).toBe(3);
+    expect(w.catalog[0]).toEqual({ id: 'bench', cost: 20 });
+    expect(w.slots).toBe(6);
+    expect(w.you.branch).toBe('CPL');
+    expect(parseWorld(apiWorld({ you: { branch: null } })).you.branch).toBeNull();
   });
 
   it.each([
     ['wrong schema version', { schema_version: 2 }],
     ['unknown mode', { mode: 'personal' }],
     ['districts not an array', { districts: {} }],
+    ['catalog not an array', { catalog: {} }],
+    ['bad viewer branch', { you: { branch: 7 } }],
+    ['negative coins', { districts: [{ ...(apiWorld().districts as object[])[0], coins: -1 }] }],
+    [
+      'bad decoration',
+      { districts: [{ ...(apiWorld().districts as object[])[0], decor: [{ slot: 'x', item: 'a' }] }] },
+    ],
     ['negative count', { districts: [{ ...(apiWorld().districts as object[])[0], overdues: { value: -1 } }] }],
     ['light out of range', { districts: [{ ...(apiWorld().districts as object[])[0], light: 2 }] }],
     [

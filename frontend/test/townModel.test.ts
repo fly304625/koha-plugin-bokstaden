@@ -3,6 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  decorSpot,
+  lanternCount,
+  MAX_LANTERNS,
   darkLampPositions,
   darkLamps,
   harbour,
@@ -129,5 +132,25 @@ describe('seeded and pick', () => {
     expect(pick(['a'], () => 0.99)).toBe('a');
     expect(pick(['a', 'b'], () => 0.6)).toBe('b');
     expect(() => pick([], () => 0)).toThrow();
+  });
+});
+
+describe('decorations and lanterns', () => {
+  it('puts two plots on each park lawn', () => {
+    const spots = [0, 1, 2, 3, 4, 5].map((s) => decorSpot(s, 0));
+    expect(new Set(spots.map((p) => p.join())).size).toBe(6);
+    for (const [x, z] of spots) {
+      expect(x).toBeGreaterThan(0.5);
+      expect(x).toBeLessThan(9.5);
+      expect(Math.abs(z - 2)).toBeLessThan(0.61);
+    }
+    expect(decorSpot(2, 2)[1]).toBe(8);
+  });
+
+  it('caps the lanterns', () => {
+    expect(lanternCount(0)).toBe(0);
+    expect(lanternCount(3)).toBe(3);
+    expect(lanternCount(40)).toBe(MAX_LANTERNS);
+    expect(lanternCount(-2)).toBe(0);
   });
 });

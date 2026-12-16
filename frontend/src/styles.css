@@ -348,6 +348,85 @@
   margin-bottom: 0.4rem;
 }
 
+/* ------------------------------------------------------------------ team: coins, decorations, thanks */
+
+.bokstaden-team {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 210, 122, 0.1);
+  border: 1px solid rgba(255, 210, 122, 0.25);
+}
+
+.bokstaden-team h3,
+.bokstaden-team h4 {
+  margin: 0 0 0.4rem;
+}
+
+.bokstaden-team p {
+  margin: 0.2rem 0;
+}
+
+.bokstaden-team__coins {
+  font-weight: 600;
+}
+
+.bokstaden-decor {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bokstaden-decor li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.bokstaden-chip--small {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border-color: var(--bk-line, #cbd5e0);
+  white-space: normal;
+}
+
+.bokstaden-build-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.bokstaden-build-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.bokstaden-build-form select {
+  min-height: 2.25rem;
+  border-radius: 0.5rem;
+  max-width: 100%;
+}
+
+.bokstaden-build,
+.bokstaden-thank {
+  margin-top: 0.5rem;
+  border-color: var(--bk-line, #cbd5e0);
+  background: rgba(255, 210, 122, 0.22);
+}
+
+.bokstaden-build:disabled,
+.bokstaden-thank:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 /* ------------------------------------------------------------------ text view */
 
 .bokstaden-text {

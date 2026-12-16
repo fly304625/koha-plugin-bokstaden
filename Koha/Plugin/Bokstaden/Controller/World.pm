@@ -15,6 +15,7 @@ use Koha::Caches;
 use Koha::Plugin::Bokstaden;
 use Koha::Plugin::Bokstaden::Metrics;
 use Koha::Plugin::Bokstaden::Service::World;
+use Koha::Plugin::Bokstaden::Town;
 
 use constant CACHE_KEY => 'bokstaden:world:v1';
 
@@ -28,6 +29,9 @@ Koha::Plugin::Bokstaden::Controller::World - GET /world
 
 Returns the current town. Results are cached for C<cache_seconds> so that
 any number of open browsers cause at most one recomputation per interval.
+The cached town is the same for everyone; only C<you> (the branch the staff
+member is logged in at, which decides where they may build) is added per
+request.
 
 =cut
 
@@ -39,19 +43,54 @@ sub get {
         my $world = $cache->get_from_cache(CACHE_KEY);
 
         unless ($world) {
-            my $config = Koha::Plugin::Bokstaden->new->config;
+            my $plugin = Koha::Plugin::Bokstaden->new;
+            my $config = $plugin->config;
             $world = Koha::Plugin::Bokstaden::Service::World->new(
                 metrics => Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh),
                 config  => $config,
+                town    => Koha::Plugin::Bokstaden::Town->new(
+                    dbh   => C4::Context->dbh,
+                    table => sub { $plugin->get_qualified_table_name(@_) },
+                ),
             )->build;
             $cache->set_in_cache(CACHE_KEY, $world, {expiry => $config->get('cache_seconds')});
         }
 
-        return $c->render(status => 200, openapi => $world);
+        return $c->render(status => 200, openapi => {%{$world}, you => {branch => current_branch($c)}});
     }
     catch {
         $c->unhandled_exception($_);
     };
+}
+
+=head2 current_branch( $c )
+
+The branch the staff member is logged in at, or undef. Not a person: only the
+branch code is used.
+
+=cut
+
+sub current_branch {
+    my ($c) = @_;
+
+    my $env    = C4::Context->userenv;
+    my $branch = $env && $env->{branch};
+    if (!$branch) {
+        my $user = $c->stash('koha.user');
+        $branch = $user && $user->branchcode;
+    }
+    return $branch || undef;
+}
+
+=head2 forget
+
+Drops the cached town, so the next request shows a change at once.
+
+=cut
+
+sub forget {
+    Koha::Caches->get_instance->clear_from_cache(CACHE_KEY);
+    return;
 }
 
 1;

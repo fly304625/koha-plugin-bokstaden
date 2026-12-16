@@ -35,6 +35,26 @@ use Koha::Plugin::Bokstaden::Service::World;
     }
 }
 
+{
+
+    package FakeTown;    ## no critic (Modules::ProhibitMultiplePackages)
+    sub new { return bless {}, shift }
+
+    sub record_quests {
+        my ($self, $day, $quests) = @_;
+        $self->{recorded} = {day => $day, quests => $quests};
+        return 0;
+    }
+    sub balances    { return {CPL => 40} }
+    sub decorations { return {CPL => [{slot => 2, item => 'fountain'}]} }
+
+    sub thanks_since {
+        my ($self, $day) = @_;
+        $self->{since} = $day;
+        return {MPL => 3};
+    }
+}
+
 local $ENV{TZ} = 'Europe/Stockholm';
 POSIX::tzset();
 
@@ -94,6 +114,33 @@ subtest 'quests are evaluated on raw values but expose only status' => sub {
     is($q{'overdues.down'}{status},      'open', 'overdues remain');
     is($q{'town.awake'}{status},         'done', 'branch is active');
     ok(!exists $q{'overdues.down'}{value}, 'no raw value in quest output');
+};
+
+subtest 'without a town the district has empty town data' => sub {
+    is($d{CPL}{coins}, 0, 'no coins');
+    is_deeply($d{CPL}{decor}, [], 'no decorations');
+    is($d{CPL}{thanks}, 0, 'no thanks');
+    is($world->{slots}, 6, 'plots per district');
+    is_deeply([map { $_->{id} } @{$world->{catalog}}], [qw(bench flowers fountain gazebo statue)], 'catalogue');
+};
+
+subtest 'with a town' => sub {
+    my $town = FakeTown->new;
+    my $w    = Koha::Plugin::Bokstaden::Service::World->new(
+        metrics => $metrics,
+        config  => Koha::Plugin::Bokstaden::Config->new({}),
+        town    => $town,
+        now     => sub {$now},
+    )->build;
+    my %wd = map { $_->{code} => $_ } @{$w->{districts}};
+
+    is($town->{recorded}{day}, '2026-06-16', 'quests recorded for the local day');
+    is_deeply([sort keys %{$town->{recorded}{quests}}], [qw(CPL MPL)], 'for every branch');
+    is($town->{since},  '2026-06-10', 'thanks of the last 7 days');
+    is($wd{CPL}{coins}, 40,           'balance');
+    is_deeply($wd{CPL}{decor}, [{slot => 2, item => 'fountain'}], 'decorations');
+    is($wd{MPL}{thanks}, 3, 'thanks');
+    is($wd{MPL}{coins},  0, 'branch without a wallet has no coins');
 };
 
 subtest 'constructor checks' => sub {

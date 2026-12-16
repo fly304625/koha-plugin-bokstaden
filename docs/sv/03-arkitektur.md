@@ -55,6 +55,9 @@ Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstall
 | `daily` | Aggregat per filial och dag (endast antal) | Nej (filialnivå; små tal undertrycks i utdata) |
 | `quest_state` | Uppdragsframsteg per filial/lag | Nej |
 | `town` | Kosmetiska förbättringar, upplåsta monument | Nej |
+| `wallet` | Lagets mynt per filial: summor intjänade och använda | Nej |
+| `decor` | Utsmyckningar per filial och tomt | Nej |
+| `thanks` | Mottagna tack per filial och dag; avsändaren sparas inte | Nej |
 | `player` | **Endast personligt läge**: HMAC-pseudonym, räknare, samtyckesflagga | Ja (pseudonymt) — skapas först när personligt läge aktiveras |
 
 ## API (v1)
@@ -62,6 +65,9 @@ Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstall
 | Metod | Sökväg | Behörighet | Syfte |
 |---|---|---|---|
 | GET | `/world` | `catalogue` | Aktuell stad: stadsdelar, mätvärden, uppdrag, kosmetiskt läge |
+| POST | `/decor` | `catalogue` | Bygg en utsmyckning i kvarteret för den filial du är inloggad på, betald med lagets mynt |
+| DELETE | `/decor/{slot}` | `catalogue` | Töm en tomt i det egna kvarteret (inga mynt tillbaka) |
+| POST | `/thanks` | `catalogue` | Tacka ett annat filiallag; avsändaren sparas inte |
 | GET | `/quests` | `catalogue` | Aktiva uppdrag med framsteg |
 | GET | `/me` | `catalogue` | Endast personligt läge: egna framsteg (404 när avstängt) |
 | PUT | `/me/preferences` | `catalogue` | Endast personligt läge: tema, reducerad rörelse, avregistrering |

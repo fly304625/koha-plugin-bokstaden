@@ -17,6 +17,16 @@ export interface Quest {
   readonly coins: number;
 }
 
+export interface Decoration {
+  readonly slot: number;
+  readonly item: string;
+}
+
+export interface CatalogItem {
+  readonly id: string;
+  readonly cost: number;
+}
+
 export interface District {
   readonly code: string;
   readonly name: string;
@@ -27,6 +37,11 @@ export interface District {
   readonly light: number;
   readonly rust: number;
   readonly quests: readonly Quest[];
+  /** Team coins of this branch: earned by quests, spent on decorations. */
+  readonly coins: number;
+  readonly decor: readonly Decoration[];
+  /** Thanks received in the last 7 days. Who sent them is not known. */
+  readonly thanks: number;
 }
 
 export interface World {
@@ -35,6 +50,11 @@ export interface World {
   readonly mode: 'team';
   readonly k: number;
   readonly districts: readonly District[];
+  readonly catalog: readonly CatalogItem[];
+  /** Plots per district for decorations. */
+  readonly slots: number;
+  /** Branch the viewer is logged in at: the only district they can decorate. */
+  readonly you: { readonly branch: string | null };
 }
 
 export class WorldFormatError extends Error {
@@ -93,6 +113,21 @@ function quest(value: unknown, path: string): Quest {
   };
 }
 
+function decoration(value: unknown, path: string): Decoration {
+  const o = obj(value, path);
+  return { slot: nonNegativeInt(o['slot'], `${path}.slot`), item: str(o['item'], `${path}.item`) };
+}
+
+function catalogItem(value: unknown, path: string): CatalogItem {
+  const o = obj(value, path);
+  return { id: str(o['id'], `${path}.id`), cost: nonNegativeInt(o['cost'], `${path}.cost`) };
+}
+
+function array(value: unknown, path: string): unknown[] {
+  if (!Array.isArray(value)) throw new WorldFormatError(path, 'array');
+  return value as unknown[];
+}
+
 function district(value: unknown, path: string): District {
   const o = obj(value, path);
   const activity = obj(o['activity'], `${path}.activity`);
@@ -115,7 +150,15 @@ function district(value: unknown, path: string): District {
     light: ratio(o['light'], `${path}.light`),
     rust: ratio(o['rust'], `${path}.rust`),
     quests: quests.map((q, i) => quest(q, `${path}.quests[${String(i)}]`)),
+    coins: nonNegativeInt(o['coins'], `${path}.coins`),
+    decor: array(o['decor'], `${path}.decor`).map((x, i) => decoration(x, `${path}.decor[${String(i)}]`)),
+    thanks: nonNegativeInt(o['thanks'], `${path}.thanks`),
   };
+}
+
+function youBranch(value: unknown): string | null {
+  const branch = obj(value, '$.you')['branch'];
+  return branch === null ? null : str(branch, '$.you.branch');
 }
 
 /** Validates untrusted JSON from the API and converts it into the frontend model. */
@@ -132,6 +175,9 @@ export function parseWorld(input: unknown): World {
     mode: 'team',
     k: nonNegativeInt(o['k'], '$.k'),
     districts: districts.map((d, i) => district(d, `$.districts[${String(i)}]`)),
+    catalog: array(o['catalog'], '$.catalog').map((x, i) => catalogItem(x, `$.catalog[${String(i)}]`)),
+    slots: nonNegativeInt(o['slots'], '$.slots'),
+    you: { branch: youBranch(o['you']) },
   };
 }
 

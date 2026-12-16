@@ -57,6 +57,13 @@ A quest is a small, declarative JSON document:
 - **Quiet hours.** The town never shows "you are behind" messages; it shows what the team has achieved.
 - **Celebrate teams.** Festivals and monuments are team events.
 
+## Team town: coins, decorations and thanks
+
+- **Coins.** Each branch team has a wallet. A quest done on a day credits its coins once (per quest, branch and day). The wallet stores totals only, so purging old data never changes a balance.
+- **Decorations.** Each district has 6 park plots. A team decorates only its own district (the branch the staff member is logged in at) and pays with its own coins: bench with lamp (20), flower bed (30), fountain (60), gazebo (90), statue (120). Removing a decoration is free; coins are not returned.
+- **Thanks.** Any staff member can thank another branch's team once a day per branch (remembered in the browser only). The district shows floating lanterns for the thanks of the last 7 days (at most 12). The server stores only the number of thanks a branch received per day, never who sent them, not even the sender's branch. There is no free text. A branch can receive at most 50 thanks a day.
+- Everything is cosmetic and team-level. The audit trail records what changed in the town, never who changed it.
+
 ## Themes
 
 The town is a 3D floating island: one district per branch, rivers with harbours, streets, vans and people, with daylight that follows the local clock. Four styles are available: *Cozy town* (built-in default), *Winter*, *Desert planet* (an original setting, not based on any book or film) and *Neon night*.

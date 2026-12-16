@@ -161,3 +161,24 @@ export function pick<T>(list: readonly T[], random: () => number): T {
   if (item === undefined) throw new Error('pick() needs a non-empty list');
   return item;
 }
+
+/** Most thanks lanterns drawn over one district. */
+export const MAX_LANTERNS = 12;
+
+/** Lanterns over a district for the thanks it received this week. */
+export function lanternCount(thanks: number): number {
+  return Math.max(0, Math.min(MAX_LANTERNS, Math.floor(thanks)));
+}
+
+/**
+ * Where decoration plot `slot` sits inside a district (local x, z). Two plots
+ * per park lawn; the park row is 0 or 2. Outer lawns keep their tree.
+ */
+export function decorSpot(slot: number, parkRow: 0 | 2): [number, number] {
+  const lawn = Math.floor(slot / 2);
+  const second = slot % 2 === 1;
+  const cx = 2.0 + lawn * 3.0;
+  const cz = 2.0 + parkRow * 3.0;
+  if (lawn === 1) return [cx + (second ? 0.6 : -0.6), cz];
+  return [cx - 0.55, cz + (second ? 0.6 : -0.6)];
+}

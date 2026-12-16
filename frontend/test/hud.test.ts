@@ -3,6 +3,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import {
+  renderTeam,
+  type TeamActions,
   describeDistrict,
   formatHour,
   renderDistrictPanel,
@@ -90,7 +92,7 @@ describe('renderLegend', () => {
     const box = document.createElement('section');
     const close = vi.fn();
     renderLegend(box, t, close);
-    expect(box.querySelectorAll('li')).toHaveLength(5);
+    expect(box.querySelectorAll('li')).toHaveLength(7);
     box.querySelector('button')?.click();
     expect(close).toHaveBeenCalledOnce();
   });
@@ -134,5 +136,82 @@ describe('setupFullscreen', () => {
     const toggle = document.createElement('button');
     setupFullscreen(toggle, document.createElement('div'), t, doc as unknown as Document);
     expect(toggle.hidden).toBe(true);
+  });
+});
+
+describe('renderTeam', () => {
+  const world = parseWorld(apiWorld());
+  const own = world.districts[0];
+  if (!own) throw new Error('fixture');
+  const other = { ...own, code: 'MPL', name: 'Midway', decor: [], coins: 10 };
+  const actions = (): TeamActions & { calls: string[] } => {
+    const calls: string[] = [];
+    return {
+      calls,
+      build: (slot, item) => calls.push(`build ${String(slot)} ${item}`),
+      remove: (slot) => calls.push(`remove ${String(slot)}`),
+      thank: (code) => calls.push(`thank ${code}`),
+      thanked: (code) => code === 'XYZ',
+    };
+  };
+
+  it('lets the own team build on a free plot and remove with confirmation', () => {
+    const a = actions();
+    const section = renderTeam(world, own, t, a);
+    expect(section.textContent).toContain('Team coins: 70');
+    expect(section.textContent).toContain('Thanks received this week: 3');
+    expect(section.textContent).toContain('Plot 3: Fountain');
+    expect(section.querySelector('.bokstaden-thank')).toBeNull();
+
+    const item = section.querySelector<HTMLSelectElement>('select[name="item"]');
+    const plot = section.querySelector<HTMLSelectElement>('select[name="plot"]');
+    expect(item?.value).toBe('bench');
+    expect([...(item?.options ?? [])].filter((o) => o.disabled).map((o) => o.value)).toEqual(['gazebo', 'statue']);
+    expect([...(plot?.options ?? [])].map((o) => o.value)).toEqual(['0', '1', '3', '4', '5']);
+    if (item) item.value = 'fountain';
+    if (plot) plot.value = '4';
+    section.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(a.calls).toEqual(['build 4 fountain']);
+
+    const remove = section.querySelector<HTMLButtonElement>('.bokstaden-decor button');
+    remove?.click();
+    expect(a.calls).toHaveLength(1);
+    expect(remove?.textContent).toContain('Coins are not returned');
+    remove?.click();
+    expect(a.calls).toEqual(['build 4 fountain', 'remove 2']);
+  });
+
+  it('cannot build without coins or plots', () => {
+    const poor = renderTeam(world, { ...own, coins: 5 }, t, actions());
+    expect(poor.querySelector<HTMLButtonElement>('.bokstaden-build')?.disabled).toBe(true);
+    expect(poor.textContent).toContain('Not enough team coins');
+    const full = renderTeam({ ...world, slots: 1 }, { ...own, decor: [{ slot: 0, item: 'bench' }] }, t, actions());
+    expect(full.textContent).toContain('All plots are taken');
+  });
+
+  it('lets other teams be thanked once a day, but not decorated', () => {
+    const a = actions();
+    const section = renderTeam(world, other, t, a);
+    expect(section.querySelector('form')).toBeNull();
+    expect(section.textContent).toContain('No decorations yet');
+    section.querySelector<HTMLButtonElement>('.bokstaden-thank')?.click();
+    expect(a.calls).toEqual(['thank MPL']);
+
+    const done = renderTeam(world, { ...other, code: 'XYZ' }, t, a);
+    const thank = done.querySelector<HTMLButtonElement>('.bokstaden-thank');
+    expect(thank?.disabled).toBe(true);
+    expect(thank?.textContent).toBe('You thanked this team today');
+  });
+
+  it('explains where building is possible when the branch is unknown', () => {
+    const section = renderTeam({ ...world, you: { branch: null } }, own, t, actions(), 'h4');
+    expect(section.querySelector('h4')).not.toBeNull();
+    expect(section.textContent).toContain('You can decorate the district');
+  });
+
+  it('adds the team section to the district panel', () => {
+    const panel = document.createElement('aside');
+    renderDistrictPanel(panel, own, t, () => undefined, renderTeam(world, own, t, actions()));
+    expect(panel.querySelector('.bokstaden-team')).not.toBeNull();
   });
 });

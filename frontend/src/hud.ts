@@ -6,7 +6,7 @@
  * with textContent, never parsed as HTML.
  */
 
-import { questTitle, type MessageKey, type Translate } from './i18n';
+import { decorName, questTitle, type MessageKey, type Translate } from './i18n';
 import { THEME_IDS, THEMES, type ThemeId } from './themes';
 import { formatCount } from './view2d';
 import type { Count, District, World } from './world';
@@ -67,8 +67,112 @@ function tile(t: Translate, label: MessageKey, count: Count): HTMLElement {
   return el('div', { class: 'bokstaden-tile' }, value, el('span', {}, t(label)));
 }
 
+/** What the viewer can do for the teams. The page performs the changes and re-renders. */
+export interface TeamActions {
+  build(slot: number, item: string): void;
+  remove(slot: number): void;
+  thank(code: string): void;
+  /** True if this browser already thanked the branch today. */
+  thanked(code: string): boolean;
+}
+
+/**
+ * Coins, decorations and thanks of a district, with the controls the viewer
+ * may use: building and removing only in their own district, thanking only
+ * other teams. Used both in the 3D panel and in the text view.
+ */
+export function renderTeam(
+  world: World,
+  d: District,
+  t: Translate,
+  actions: TeamActions,
+  heading: 'h3' | 'h4' = 'h3',
+): HTMLElement {
+  const own = world.you.branch === d.code;
+  const section = el(
+    'section',
+    { class: 'bokstaden-team' },
+    el(heading, {}, t('team')),
+    el('p', { class: 'bokstaden-team__coins' }, t('teamCoins', { n: d.coins })),
+    el('p', {}, t('thanksWeek', { n: d.thanks })),
+  );
+
+  const list = el('ul', { class: 'bokstaden-decor', 'aria-label': t('decorations') });
+  for (const item of d.decor) {
+    const li = el('li', {}, `${t('plot', { n: item.slot + 1 })}: ${decorName(t, item.item)}`);
+    if (own) {
+      const remove = button(t('remove'), 'bokstaden-chip bokstaden-chip--small', () => {
+        if (remove.dataset['confirm'] === 'yes') {
+          actions.remove(item.slot);
+          return;
+        }
+        remove.dataset['confirm'] = 'yes';
+        remove.textContent = t('confirmRemove');
+      });
+      li.append(' ', remove);
+    }
+    list.append(li);
+  }
+  section.append(d.decor.length > 0 ? list : el('p', { class: 'bokstaden-muted' }, t('noDecor')));
+
+  if (own) {
+    section.append(buildForm(world, d, t, actions));
+  } else {
+    const thanked = actions.thanked(d.code);
+    const thank = button(thanked ? t('thanked') : t('sayThanks'), 'bokstaden-chip bokstaden-thank', () => {
+      actions.thank(d.code);
+    });
+    thank.disabled = thanked;
+    section.append(thank);
+    if (world.you.branch === null) section.append(el('p', { class: 'bokstaden-muted' }, t('buildOwnOnly')));
+  }
+  return section;
+}
+
+function buildForm(world: World, d: District, t: Translate, actions: TeamActions): HTMLElement {
+  const taken = new Set(d.decor.map((x) => x.slot));
+  const free: number[] = [];
+  for (let slot = 0; slot < world.slots; slot++) if (!taken.has(slot)) free.push(slot);
+  if (free.length === 0) return el('p', { class: 'bokstaden-muted' }, t('allPlotsTaken'));
+
+  const item = el('select', { name: 'item' });
+  for (const c of world.catalog) {
+    const option = el('option', { value: c.id }, t('costCoins', { item: decorName(t, c.id), n: c.cost }));
+    option.disabled = c.cost > d.coins;
+    item.append(option);
+  }
+  const affordable = world.catalog.find((c) => c.cost <= d.coins);
+  if (affordable) item.value = affordable.id;
+
+  const plot = el('select', { name: 'plot' });
+  for (const slot of free) plot.append(el('option', { value: String(slot) }, t('plot', { n: slot + 1 })));
+
+  const submit = el('button', { type: 'submit', class: 'bokstaden-chip bokstaden-build' }, t('build'));
+  submit.disabled = !affordable;
+  const form = el(
+    'form',
+    { class: 'bokstaden-build-form' },
+    el('label', {}, t('decorItem'), item),
+    el('label', {}, t('plotLabel'), plot),
+    submit,
+  );
+  if (!affordable) form.append(el('p', { class: 'bokstaden-muted' }, t('error.coins')));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    actions.build(Number(plot.value), item.value);
+  });
+  return form;
+}
+
 /** Fills the district panel. Replaces the container's content. */
-export function renderDistrictPanel(container: HTMLElement, d: District, t: Translate, onClose: () => void): void {
+export function renderDistrictPanel(
+  container: HTMLElement,
+  d: District,
+  t: Translate,
+  onClose: () => void,
+  team?: HTMLElement,
+): void {
   const heading = el('h2', { id: 'bokstaden-panel-title' }, d.name);
   const tiles = el(
     'div',
@@ -117,6 +221,7 @@ export function renderDistrictPanel(container: HTMLElement, d: District, t: Tran
     tiles,
     el('h3', {}, t('quests')),
     ...quests,
+    ...(team ? [team] : []),
   );
   container.querySelector('.bokstaden-close')?.setAttribute('aria-label', t('close'));
 }
@@ -150,7 +255,15 @@ export function renderThemePicker(
 
 /** What the town's symbols mean. */
 export function renderLegend(container: HTMLElement, t: Translate, onClose: () => void): void {
-  const keys: MessageKey[] = ['legend.windows', 'legend.boats', 'legend.lamps', 'legend.mist', 'legend.life'];
+  const keys: MessageKey[] = [
+    'legend.windows',
+    'legend.boats',
+    'legend.lamps',
+    'legend.mist',
+    'legend.life',
+    'legend.decor',
+    'legend.lanterns',
+  ];
   const close = button('×', 'bokstaden-close', onClose);
   close.setAttribute('aria-label', t('close'));
   container.replaceChildren(close, el('h2', {}, t('howToRead')), el('ul', {}, ...keys.map((k) => el('li', {}, t(k)))));

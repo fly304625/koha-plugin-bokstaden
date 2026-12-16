@@ -10,6 +10,7 @@ use POSIX      qw(mktime strftime);
 
 use Koha::Plugin::Bokstaden::Privacy qw(suppress_count light_level);
 use Koha::Plugin::Bokstaden::Quests;
+use Koha::Plugin::Bokstaden::Town;
 
 use constant SCHEMA_VERSION => 1;
 
@@ -34,7 +35,11 @@ coarse levels and quest statuses.
 
 =head1 METHODS
 
-=head2 new( metrics =E<gt> $metrics, config =E<gt> $config, [ now =E<gt> sub { time } ] )
+=head2 new( metrics =E<gt> $metrics, config =E<gt> $config, [ town =E<gt> $town ], [ now =E<gt> sub { time } ] )
+
+With a C<town> (L<Koha::Plugin::Bokstaden::Town>), quests done
+today are recorded and each district gets its coins, decorations and the
+thanks of the last 7 days. Without one these are empty.
 
 =cut
 
@@ -45,7 +50,12 @@ sub new {
         die "$required is required\n" unless $args{$required};
     }
 
-    return bless {metrics => $args{metrics}, config => $args{config}, now => $args{now} // sub {time},}, $class;
+    return bless {
+        metrics => $args{metrics},
+        config  => $args{config},
+        town    => $args{town},
+        now     => $args{now} // sub {time},
+    }, $class;
 }
 
 =head2 build
@@ -95,13 +105,44 @@ sub build {
             };
     }
 
+    $self->_add_town(\@districts, substr($today, 0, 10), _day_before($now, 6));
+
     return {
         schema_version => SCHEMA_VERSION,
         generated_at   => strftime('%Y-%m-%dT%H:%M:%SZ', gmtime $now),
         mode           => 'team',
         k              => $k,
         districts      => \@districts,
+        catalog        => Koha::Plugin::Bokstaden::Town->catalog,
+        slots          => Koha::Plugin::Bokstaden::Town->SLOTS,
     };
+}
+
+sub _add_town {
+    my ($self, $districts, $today, $week_start) = @_;
+
+    my $town = $self->{town};
+    my ($coins, $decor, $thanks) = ({}, {}, {});
+    if ($town) {
+        $town->record_quests($today, {map { $_->{code} => $_->{quests} } @{$districts}});
+        $coins  = $town->balances;
+        $decor  = $town->decorations;
+        $thanks = $town->thanks_since($week_start);
+    }
+
+    for my $d (@{$districts}) {
+        $d->{coins}  = 0 + ($coins->{$d->{code}} // 0);
+        $d->{decor}  = $decor->{$d->{code}} // [];
+        $d->{thanks} = 0 + ($thanks->{$d->{code}} // 0);
+    }
+    return;
+}
+
+# Local date (YYYY-MM-DD) $n days before the day of $epoch.
+sub _day_before {
+    my ($epoch, $n) = @_;
+    my @t = localtime $epoch;
+    return strftime('%Y-%m-%d', localtime mktime(0, 0, 12, $t[3] - $n, $t[4], $t[5]));
 }
 
 # Local calendar day [start, next start). Noon of the next day is used to find

@@ -29,6 +29,9 @@
 
 Only branch-level aggregates are read and stored (e.g. "Branch A: 143 checkouts today"). For most branches this is not personal data. **Edge case:** a one-person branch makes branch counts effectively personal. Mitigations: small-number suppression (k = 5) on breakdowns, and the configuration page warns when a branch has very few active staff accounts.
 
+
+Team features (coins, decorations, thanks) store branch codes only: no staff or patron identifier, and for thanks not even the sending branch. The audit trail for decorations has no staff identifier.
+
 ### Personal mode (opt-in)
 
 When enabled, the plugin counts actions per staff member. That is personal data and — in an employment context — can be **monitoring of employees**. Built-in safeguards:

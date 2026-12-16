@@ -44,6 +44,7 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   Timer,
+  TorusGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -61,7 +62,9 @@ import { THEMES, type Theme, type ThemeId } from './themes';
 import {
   darkLampPositions,
   darkLamps,
+  decorSpot,
   harbour,
+  lanternCount,
   LAMPS,
   pick,
   seeded,
@@ -128,6 +131,19 @@ class Materials {
     for (const m of this.lit.values()) m.dispose();
     this.solid.clear();
     this.lit.clear();
+  }
+}
+
+/** Removes and frees the children of a group; materials are shared and freed with the scene. */
+function disposeChildren(group: Group): void {
+  for (const child of [...group.children]) {
+    child.traverse((o) => {
+      if (o instanceof Mesh) {
+        const g: unknown = o.geometry;
+        if (g instanceof BufferGeometry) g.dispose();
+      }
+    });
+    group.remove(child);
   }
 }
 
@@ -257,6 +273,90 @@ function tree(mat: Materials, theme: Theme, random: () => number, scale: number)
   return g;
 }
 
+/** Cosmetic decoration for a park plot. Unknown ids draw nothing. */
+function decoration(mat: Materials, theme: Theme, id: string): Group {
+  const g = new Group();
+  const stone = theme.walls[0] ?? '#d8d2c4';
+  const accent = theme.accent;
+  switch (id) {
+    case 'bench': {
+      g.add(solid(new BoxGeometry(0.6, 0.05, 0.2), mat.standard(theme.trunk), 0, 0.18, 0));
+      g.add(solid(new BoxGeometry(0.6, 0.18, 0.04), mat.standard(theme.trunk), 0, 0.3, -0.09));
+      for (const x of [-0.25, 0.25])
+        g.add(solid(new BoxGeometry(0.04, 0.16, 0.18), mat.standard('#3b4050'), x, 0.08, 0));
+      g.add(solid(new CylinderGeometry(0.025, 0.03, 0.8, 6), mat.standard('#3b4050'), 0.42, 0.4, 0));
+      const bulb = solid(new SphereGeometry(0.07, 8, 6), mat.glow(theme.lamp, 2.2), 0.42, 0.83, 0, false);
+      bulb.userData['night'] = true;
+      g.add(bulb);
+      break;
+    }
+    case 'flowers': {
+      g.add(solid(new CylinderGeometry(0.42, 0.45, 0.1, 12), mat.standard('#6b4a32'), 0, 0.05, 0, false));
+      const colours = [accent, '#ff7aa8', '#ffffff', '#b07ae8'];
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2;
+        const radius = k % 3 === 0 ? 0.12 : 0.3;
+        g.add(
+          solid(
+            new IcosahedronGeometry(0.07, 0),
+            mat.standard(colours[k % colours.length] ?? accent),
+            Math.cos(a) * radius,
+            0.16,
+            Math.sin(a) * radius,
+            false,
+          ),
+        );
+      }
+      break;
+    }
+    case 'fountain': {
+      g.add(solid(new CylinderGeometry(0.5, 0.55, 0.16, 16), mat.standard(stone), 0, 0.08, 0));
+      g.add(solid(new CylinderGeometry(0.42, 0.42, 0.04, 16), mat.standard(theme.water, 0.2), 0, 0.15, 0, false));
+      g.add(solid(new CylinderGeometry(0.06, 0.09, 0.45, 8), mat.standard(stone), 0, 0.35, 0));
+      g.add(solid(new CylinderGeometry(0.2, 0.12, 0.06, 12), mat.standard(stone), 0, 0.58, 0));
+      const jet = solid(new SphereGeometry(0.1, 10, 8), mat.glow('#bfe8ff', 1.3), 0, 0.7, 0, false);
+      jet.userData['jet'] = true;
+      g.add(jet);
+      break;
+    }
+    case 'gazebo': {
+      g.add(solid(new CylinderGeometry(0.5, 0.5, 0.08, 8), mat.standard(stone), 0, 0.04, 0));
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        g.add(
+          solid(
+            new CylinderGeometry(0.03, 0.03, 0.6, 6),
+            mat.standard('#f4efe6'),
+            Math.cos(a) * 0.4,
+            0.38,
+            Math.sin(a) * 0.4,
+          ),
+        );
+      }
+      g.add(solid(new ConeGeometry(0.6, 0.35, 8), mat.standard(theme.roofs[0] ?? accent), 0, 0.85, 0));
+      break;
+    }
+    case 'statue': {
+      g.add(solid(new BoxGeometry(0.42, 0.3, 0.42), mat.standard(stone), 0, 0.15, 0));
+      g.add(solid(new CapsuleGeometry(0.09, 0.3, 4, 8), mat.standard('#b08d57', 0.35, 0.6), 0, 0.56, 0));
+      g.add(solid(new SphereGeometry(0.08, 10, 8), mat.standard('#b08d57', 0.35, 0.6), 0, 0.84, 0));
+      g.add(solid(new TorusGeometry(0.12, 0.02, 6, 16), mat.glow(accent, 1.6), 0, 1.0, 0, false));
+      break;
+    }
+    default:
+      break;
+  }
+  return g;
+}
+
+/** A floating paper lantern: one thanks from another team. */
+function lantern(mat: Materials, theme: Theme): Group {
+  const g = new Group();
+  g.add(solid(new CylinderGeometry(0.16, 0.12, 0.3, 8), mat.glow(theme.lamp, 1.8), 0, 0, 0, false));
+  g.add(solid(new CylinderGeometry(0.08, 0.08, 0.04, 8), mat.standard('#7a3b2a'), 0, 0.17, 0, false));
+  return g;
+}
+
 function carrier(mat: Materials, theme: Theme, rusty: boolean): Group {
   const g = new Group();
   const hull = rusty ? theme.rust : theme.hull;
@@ -346,6 +446,11 @@ interface DistrictView {
   readonly dockX: number;
   readonly dockZ: number;
   readonly boats: Group[];
+  readonly parkRow: 0 | 2;
+  readonly top: number;
+  readonly decor: Group;
+  readonly lanterns: Group;
+  decorKey: string;
   mist: Group | null;
   data: District;
   dark: ReadonlySet<number>;
@@ -870,7 +975,7 @@ class TownScene implements Town {
     );
 
     const random = seeded(this.themeId + d.code);
-    const parkRow = placement.riverInFront ? 2 : 0;
+    const parkRow: 0 | 2 = placement.riverInFront ? 2 : 0;
     const size = 0.7 + 0.4 * Math.min(1, d.light + 0.25);
     let maxTop = 1;
     for (let j = 0; j < 3; j++) {
@@ -961,6 +1066,13 @@ class TownScene implements Town {
       walkers.push(p);
     }
 
+    // Decorations built by the team, and lanterns for thanks: filled in sync().
+    const decor = new Group();
+    g.add(decor);
+    const lanterns = new Group();
+    lanterns.position.set(TILE / 2, maxTop + 2.6, TILE / 2);
+    g.add(lanterns);
+
     // Label: a real button, so the town can be used with the keyboard.
     const label = document.createElement('button');
     label.type = 'button';
@@ -983,6 +1095,11 @@ class TownScene implements Town {
       dockX: placement.x + 1.2,
       dockZ: placement.riverInFront ? placement.z + TILE + 1.25 : placement.z - 1.25,
       boats: [],
+      parkRow,
+      top: maxTop,
+      decor,
+      lanterns,
+      decorKey: '',
       mist: null,
       data: d,
       dark: new Set(),
@@ -1076,6 +1193,8 @@ class TownScene implements Town {
         view.mist = null;
       }
 
+      this.syncDecor(view, d);
+
       view.dark = darkLampPositions(darkLamps(d.overdues));
       const walkers = walkerCount(d.light);
       view.walkers.forEach((p, k) => {
@@ -1090,6 +1209,34 @@ class TownScene implements Town {
       shown.set(v.district, n + 1);
     }
     this.updateLights();
+  }
+
+  private syncDecor(view: DistrictView, d: District): void {
+    const key = d.decor.map((x) => `${String(x.slot)}:${x.item}`).join(',');
+    if (key !== view.decorKey) {
+      view.decorKey = key;
+      disposeChildren(view.decor);
+      for (const item of d.decor) {
+        const [x, z] = decorSpot(item.slot, view.parkRow);
+        const piece = decoration(this.materials, this.theme, item.item);
+        piece.position.set(x, 0.48, z);
+        piece.rotation.y = view.parkRow === 2 ? Math.PI : 0;
+        view.decor.add(piece);
+      }
+    }
+    const lanterns = lanternCount(d.thanks);
+    if (view.lanterns.children.length !== lanterns) {
+      disposeChildren(view.lanterns);
+      for (let k = 0; k < lanterns; k++) {
+        const l = lantern(this.materials, this.theme);
+        const a = (k / Math.max(lanterns, 1)) * Math.PI * 2;
+        const radius = 1.4 + (k % 3) * 0.7;
+        l.position.set(Math.cos(a) * radius, (k % 4) * 0.35, Math.sin(a) * radius);
+        l.userData['ph'] = k * 1.7;
+        l.userData['y'] = l.position.y;
+        view.lanterns.add(l);
+      }
+    }
   }
 
   private dockBoat(view: DistrictView, k: number, rusty: boolean, instant: boolean): Group {
@@ -1379,6 +1526,15 @@ class TownScene implements Town {
         p.rotation.y = u.v > 0 ? 0 : Math.PI;
         p.position.y = 0.36 + Math.abs(Math.sin(t * 8 + u.ph)) * 0.04;
       }
+      for (const l of view.lanterns.children) {
+        const u = l.userData as { ph: number; y: number };
+        l.position.y = u.y + Math.sin(t * 0.8 + u.ph) * 0.18;
+        l.rotation.y += dt * 0.3;
+      }
+      view.lanterns.rotation.y += dt * 0.05;
+      view.decor.traverse((o) => {
+        if (o.userData['jet'] === true) o.scale.setScalar(0.85 + Math.abs(Math.sin(t * 4 + o.id)) * 0.3);
+      });
       view.mist?.children.forEach((m, k) => {
         m.position.x = k * 1.1 + Math.sin(t * 0.3 + k) * 0.6;
       });

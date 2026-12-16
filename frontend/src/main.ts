@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import './styles.css';
-import { fetchWorld } from './api';
+import { buildDecor, ChangeRefused, fetchWorld, removeDecor, sendThanks } from './api';
 import {
   button,
   describeDistrict,
@@ -10,11 +10,13 @@ import {
   formatHour,
   renderDistrictPanel,
   renderLegend,
+  renderTeam,
   renderThemePicker,
   setupFullscreen,
   teamProgress,
+  type TeamActions,
 } from './hud';
-import { detectLang, questTitle, translator } from './i18n';
+import { decorName, detectLang, questTitle, translator, type MessageKey } from './i18n';
 import { resolveTheme, type ThemeId } from './themes';
 import { renderWorld2D } from './view2d';
 import { newlyCompleted, type World } from './world';
@@ -22,6 +24,7 @@ import type { Town } from './town3d';
 
 const REFRESH_MS = 60_000;
 const THEME_KEY = 'bokstaden.theme';
+const THANKED_KEY = 'bokstaden.thanked';
 
 function webglAvailable(): boolean {
   try {
@@ -45,6 +48,35 @@ const personalTheme = {
       window.localStorage.setItem(THEME_KEY, id);
     } catch {
       // Storage can be disabled; the choice then lasts for this page only.
+    }
+  },
+};
+
+/** Branches this browser thanked today. Kept only here, so the server never learns who thanked whom. */
+const thankedToday = {
+  today(): string {
+    const d = new Date();
+    return `${String(d.getFullYear())}-${String(d.getMonth() + 1)}-${String(d.getDate())}`;
+  },
+  read(): string[] {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(THANKED_KEY) ?? 'null') as unknown;
+      if (typeof raw !== 'object' || raw === null) return [];
+      const { day, codes } = raw as { day?: unknown; codes?: unknown };
+      if (day !== this.today() || !Array.isArray(codes)) return [];
+      return codes.filter((c): c is string => typeof c === 'string');
+    } catch {
+      return [];
+    }
+  },
+  has(code: string): boolean {
+    return this.read().includes(code);
+  },
+  add(code: string): void {
+    try {
+      window.localStorage.setItem(THANKED_KEY, JSON.stringify({ day: this.today(), codes: [...this.read(), code] }));
+    } catch {
+      // Storage can be disabled; the server's daily limit still applies.
     }
   },
 };
@@ -125,13 +157,51 @@ async function start(root: HTMLElement): Promise<void> {
     setHour(Number(slider.value));
   });
 
+  const nameOf = (code: string): string => world?.districts.find((x) => x.code === code)?.name ?? code;
+  const change = async (work: Promise<void>, success: string): Promise<void> => {
+    try {
+      await work;
+      await refresh();
+      live.textContent = success;
+    } catch (error) {
+      const reason = error instanceof ChangeRefused ? error.reason : '';
+      const key = `error.${reason}`;
+      live.textContent = ['error.coins', 'error.taken', 'error.limit'].includes(key)
+        ? t(key as MessageKey)
+        : t('error.change');
+    }
+  };
+  const actions: TeamActions = {
+    build: (slot, item) => {
+      const district = world?.you.branch ?? '';
+      void change(
+        buildDecor(apiBase, slot, item),
+        t('built', { item: decorName(t, item), district: nameOf(district) }),
+      );
+    },
+    remove: (slot) => {
+      void change(removeDecor(apiBase, slot), t('removed'));
+    },
+    thank: (code) => {
+      thankedToday.add(code);
+      void change(sendThanks(apiBase, code), t('thanksSent', { district: nameOf(code) }));
+    },
+    thanked: (code) => thankedToday.has(code),
+  };
+
   const renderPanel = (): void => {
     const d = world?.districts.find((x) => x.code === selected);
     panel.hidden = !d;
-    if (d) {
-      renderDistrictPanel(panel, d, t, () => {
-        select(null);
-      });
+    if (d && world) {
+      renderDistrictPanel(
+        panel,
+        d,
+        t,
+        () => {
+          select(null);
+        },
+        renderTeam(world, d, t, actions),
+      );
     }
   };
   const renderStatus = (): void => {
@@ -182,12 +252,12 @@ async function start(root: HTMLElement): Promise<void> {
     textToggle.focus();
   });
 
-  const refresh = async (): Promise<void> => {
+  async function refresh(): Promise<void> {
     try {
       const next = await fetchWorld(apiBase);
       const completed = newlyCompleted(world, next);
       world = next;
-      renderWorld2D(textView, next, t, locale);
+      renderWorld2D(textView, next, t, locale, (d) => renderTeam(next, d, t, actions, 'h4'));
       if (has3d) textView.prepend(textToggle);
       renderStatus();
       renderPanel();
@@ -209,7 +279,7 @@ async function start(root: HTMLElement): Promise<void> {
     } catch {
       live.textContent = t('loadError');
     }
-  };
+  }
 
   if (!has3d) root.insertBefore(el('p', { class: 'bokstaden-note' }, t('noWebgl')), textView);
   showText(!has3d);
