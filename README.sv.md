@@ -10,6 +10,10 @@ Varje filial är en stadsdel. Verklig aktivitet tänder ljusen. Reservationshyll
 
 Pluginen är byggd för europeiska folkbibliotek från första dagen: inbyggt integritetsskydd, lagspel som standard, inga externa nätverksanrop, tillgänglig även utan 3D och dokumenterad på svenska och engelska.
 
+## Prova
+
+En [publik demo](https://fly304625.github.io/koha-plugin-bokstaden/) kör pluginens 3D-stad i din webbläsare med påhittade filialer och siffror. Ingen Koha behövs och inget skickas någonstans; ladda om sidan för att börja om.
+
 ## Status
 
 Pre-alfa. Förrådet innehåller just nu projektets grund: dokumentation, arkitekturbeslut, juridiska mallar och integritetsmallar, ett plugin-skelett och CI-flödet. Se [färdplanen](docs/sv/08-fardplan.md).

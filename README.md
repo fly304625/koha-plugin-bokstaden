@@ -10,6 +10,10 @@ Each library branch is a district. Real activity switches the lights on. The hol
 
 It is designed for European public libraries from day one: privacy by design, team-level play by default, no external network calls, accessible without 3D, and documented in English and Swedish.
 
+## Try it
+
+A [public demo](https://fly304625.github.io/koha-plugin-bokstaden/) runs the plugin's 3D town in your browser on made-up branches and numbers. No Koha is needed and nothing is sent anywhere; reload the page to start over.
+
 ## Status
 
 Pre-alpha. This repository currently contains the project foundation: documentation, architecture decisions, legal and privacy templates, a plugin skeleton and the CI pipeline. See the [roadmap](docs/en/08-roadmap.md).

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit && vite build && node ../scripts/gen-staticapi.mjs",
+    "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
