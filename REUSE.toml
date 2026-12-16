@@ -2,7 +2,7 @@ version = 1
 SPDX-PackageName = "Bokstaden"
 SPDX-PackageDownloadLocation = "https://github.com/<org>/koha-plugin-bokstaden"
 
-# Files that cannot carry a comment header (Markdown, JSON, config).
+# Files that cannot carry a comment header (Markdown, JSON, config, screenshots).
 [[annotations]]
 path = [
   "**.md",
@@ -15,6 +15,7 @@ path = [
   "frontend/.prettierignore",
   "frontend/.prettierrc.json",
   "renovate.json",
+  "docs/images/**",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Serge and the Bokstaden contributors"

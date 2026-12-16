@@ -10,7 +10,7 @@ A change is done when:
 4. Tests exist and pass: unit tests, DB-dependent tests in koha-testing-docker, frontend unit tests and end-to-end tests with an accessibility scan.
 5. Coverage does not drop; `Privacy`, `Crypto` and `Metrics::*` stay at ≥ 95 % statement coverage.
 6. `openapi.json` is valid and every route has `x-koha-authorization`.
-7. Documentation is updated **in English and Swedish** (CI checks that both trees contain the same numbered chapters).
+7. Documentation is updated **in English, Swedish and Ukrainian** (CI checks that all three trees contain the same numbered chapters).
 8. The CHANGELOG has an entry; user-visible strings exist in `en`, `sv`, `uk`.
 9. Security checklist items affected by the change are reviewed.
 

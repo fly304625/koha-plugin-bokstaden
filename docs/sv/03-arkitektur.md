@@ -43,7 +43,7 @@ flowchart LR
 
 - **Verktygssida**: `plugins/run.pl?class=…&method=tool` visar en minimal sida som laddar det paketerade gränssnittet från `static_routes`.
 - **REST-API**: `api_routes` + `api_namespace = 'bokstaden'` → `/api/v1/contrib/bokstaden/world`. Behörighet via `x-koha-authorization` (åtkomst till personalgränssnittet: `catalogue`). Konfigurationsändpunkter kräver behörigheten `plugins: configure`.
-- **CSRF**: alla formulär som ändrar läge använder `op=cud-…` och `[% INCLUDE 'csrf-token.inc' %]`; REST-anrop förlitar sig på Kohas session och CSRF-hantering för osäkra metoder.
+- **CSRF**: alla formulär som ändrar läge använder `op=cud-…` och `[% INCLUDE 'csrf-token.inc' %]`; pluginets skrivande REST-vägar kontrollerar sessionens CSRF-token själva, eftersom Kohas REST-API inte gör det (se API nedan).
 - **Nattjobb**: `cronjob_nightly` gallrar data som är äldre än den konfigurerade lagringstiden.
 
 ## Datamodell (pluginens tabeller)

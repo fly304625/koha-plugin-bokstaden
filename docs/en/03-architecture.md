@@ -43,7 +43,7 @@ flowchart LR
 
 - **Tool page**: `plugins/run.pl?class=…&method=tool` renders a minimal page that loads the bundled frontend from `static_routes`.
 - **REST API**: `api_routes` + `api_namespace = 'bokstaden'` → `/api/v1/contrib/bokstaden/world`. Authorisation through `x-koha-authorization` (staff access: `catalogue`). Configuration endpoints need the `plugins: configure` permission.
-- **CSRF**: every state-changing form uses `op=cud-…` and `[% INCLUDE 'csrf-token.inc' %]`; REST calls rely on Koha's session + CSRF handling for unsafe methods.
+- **CSRF**: every state-changing form uses `op=cud-…` and `[% INCLUDE 'csrf-token.inc' %]`; the plugin's REST write routes check the session's CSRF token themselves, because Koha's REST API does not (see API below).
 - **Nightly job**: `cronjob_nightly` purges data older than the configured retention.
 
 ## Data model (plugin tables)

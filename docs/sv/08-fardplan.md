@@ -4,7 +4,7 @@ Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd,
 
 ## Fas 0 — Grund (2–3 veckor)
 
-- Förråd, licens, REUSE, styrning, dokumentation på engelska och svenska, ADR:er
+- Förråd, licens, REUSE, styrning, dokumentation på engelska, svenska och ukrainska, ADR:er
 - CI: lint, enhetstester, KTD-matris, REUSE, kontroll av dokumentationsparitet, SBOM
 - Plugin-skelettet installeras och avinstalleras rent, visar en "hej stad"-sida och `/world` med statiska data
 - Namnkontroll (EUIPO, PRV, GitHub, CPAN, npm)

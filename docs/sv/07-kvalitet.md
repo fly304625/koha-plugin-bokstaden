@@ -10,7 +10,7 @@ En ändring är klar när:
 4. Tester finns och går igenom: enhetstester, databasberoende tester i koha-testing-docker, enhetstester för gränssnittet och helhetstester med tillgänglighetsskanning.
 5. Testtäckningen minskar inte; `Privacy`, `Crypto` och `Metrics::*` håller ≥ 95 % satstäckning.
 6. `openapi.json` är giltig och varje väg har `x-koha-authorization`.
-7. Dokumentationen är uppdaterad **på engelska och svenska** (CI kontrollerar att båda träden innehåller samma numrerade kapitel).
+7. Dokumentationen är uppdaterad **på engelska, svenska och ukrainska** (CI kontrollerar att alla tre träden innehåller samma numrerade kapitel).
 8. CHANGELOG har en post; synliga texter finns på `en`, `sv`, `uk`.
 9. Punkter i säkerhetskontrollen som påverkas av ändringen är genomgångna.
 

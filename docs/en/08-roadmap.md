@@ -4,7 +4,7 @@ Estimates assume one developer working part time; they are planning aids, not pr
 
 ## Phase 0 — Foundation (2–3 weeks)
 
-- Repository, licence, REUSE, governance, docs EN/SV, ADRs
+- Repository, licence, REUSE, governance, docs EN/SV/UK, ADRs
 - CI: lint, unit tests, KTD matrix, REUSE, docs parity check, SBOM
 - Plugin skeleton installs, uninstalls cleanly, serves a "hello town" page and `/world` with static data
 - Name check (EUIPO, PRV, GitHub, CPAN, npm)
