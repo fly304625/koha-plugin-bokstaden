@@ -48,14 +48,14 @@ flowchart LR
 
 ## Datamodell (pluginens tabeller)
 
-Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstallation.
+Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstallation. Koha lägger till pluginets prefix, så `daily` blir `koha_plugin_bokstaden_daily`. Tabeller från förhandsversionerna 0.0.1 (`..._bokstaden_bokstaden_daily`) byter namn vid installation eller uppgradering, och deras data behålls.
 
 | Tabell | Syfte | Personuppgifter? |
 |---|---|---|
-| `bokstaden_daily` | Aggregat per filial och dag (endast antal) | Nej (filialnivå; små tal undertrycks i utdata) |
-| `bokstaden_quest_state` | Uppdragsframsteg per filial/lag | Nej |
-| `bokstaden_town` | Kosmetiska förbättringar, upplåsta monument | Nej |
-| `bokstaden_player` | **Endast personligt läge**: HMAC-pseudonym, räknare, samtyckesflagga | Ja (pseudonymt) — skapas först när personligt läge aktiveras |
+| `daily` | Aggregat per filial och dag (endast antal) | Nej (filialnivå; små tal undertrycks i utdata) |
+| `quest_state` | Uppdragsframsteg per filial/lag | Nej |
+| `town` | Kosmetiska förbättringar, upplåsta monument | Nej |
+| `player` | **Endast personligt läge**: HMAC-pseudonym, räknare, samtyckesflagga | Ja (pseudonymt) — skapas först när personligt läge aktiveras |
 
 ## API (v1)
 

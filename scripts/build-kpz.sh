@@ -12,7 +12,7 @@ VERSION=$(perl -ne 'print $1 if /^our \$VERSION\s*=\s*.([0-9][^'"'"'"]*)/' Koha/
 [[ -n "$VERSION" ]] || { echo "Cannot read plugin version" >&2; exit 1; }
 EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 1767225600)}"
 
-[[ -f Koha/Plugin/Bokstaden/staticapi.json ]] || { echo "Run the frontend build first (make build)" >&2; exit 1; }
+[[ -f Koha/Plugin/Bokstaden/staticapi.json && -f Koha/Plugin/Bokstaden/bundle.json ]] || { echo "Run the frontend build first (make build)" >&2; exit 1; }
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT

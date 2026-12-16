@@ -48,14 +48,14 @@ flowchart LR
 
 ## Data model (plugin tables)
 
-All tables are created with `get_qualified_table_name()` and dropped on uninstall.
+All tables are created with `get_qualified_table_name()` and dropped on uninstall. Koha adds the plugin prefix, so `daily` becomes `koha_plugin_bokstaden_daily`. Tables from the 0.0.1 previews (`..._bokstaden_bokstaden_daily`) are renamed on install or upgrade, keeping their data.
 
 | Table | Purpose | Personal data? |
 |---|---|---|
-| `bokstaden_daily` | Per-branch, per-day aggregates (counts only) | No (branch level; small numbers suppressed in output) |
-| `bokstaden_quest_state` | Quest progress per branch / team | No |
-| `bokstaden_town` | Cosmetic upgrades, unlocked monuments | No |
-| `bokstaden_player` | **Personal mode only**: HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous) — created only when personal mode is enabled |
+| `daily` | Per-branch, per-day aggregates (counts only) | No (branch level; small numbers suppressed in output) |
+| `quest_state` | Quest progress per branch / team | No |
+| `town` | Cosmetic upgrades, unlocked monuments | No |
+| `player` | **Personal mode only**: HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous) — created only when personal mode is enabled |
 
 ## API (v1)
 

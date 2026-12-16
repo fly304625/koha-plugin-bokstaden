@@ -12,7 +12,7 @@ Koha::Plugin::Bokstaden::Snapshot - nightly per-branch aggregates
 =head1 DESCRIPTION
 
 Copies yesterday's circulation counts per branch and type into
-C<bokstaden_daily>. Only counts are stored. Re-running the job for the same
+C<daily>. Only counts are stored. Re-running the job for the same
 day overwrites the same rows (idempotent).
 
 =head1 CLASS METHODS
@@ -24,7 +24,7 @@ day overwrites the same rows (idempotent).
 sub store_yesterday {
     my ($class, %args) = @_;
 
-    my $daily = $args{table}->('bokstaden_daily');
+    my $daily = $args{table}->('daily');
 
     return $args{dbh}->do(
         qq{INSERT INTO $daily (day, branchcode, metric, value)

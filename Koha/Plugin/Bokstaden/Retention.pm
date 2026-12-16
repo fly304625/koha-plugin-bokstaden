@@ -24,15 +24,16 @@ sub purge {
     my $daily_days = $config->get('retention_daily_days');
     my %deleted;
 
-    $deleted{daily} = $dbh->do('DELETE FROM ' . $t->('bokstaden_daily') . ' WHERE day < CURDATE() - INTERVAL ? DAY',
-        undef, $daily_days) + 0;
+    $deleted{daily}
+        = $dbh->do('DELETE FROM ' . $t->('daily') . ' WHERE day < CURDATE() - INTERVAL ? DAY', undef, $daily_days) + 0;
 
     $deleted{quest_state}
-        = $dbh->do('DELETE FROM ' . $t->('bokstaden_quest_state') . ' WHERE completed_on < CURDATE() - INTERVAL ? DAY',
+        = $dbh->do('DELETE FROM ' . $t->('quest_state') . ' WHERE completed_on < CURDATE() - INTERVAL ? DAY',
         undef, $daily_days) + 0;
 
-    $deleted{audit} = $dbh->do('DELETE FROM ' . $t->('bokstaden_audit') . ' WHERE happened_at < NOW() - INTERVAL ? DAY',
-        undef, $daily_days) + 0;
+    $deleted{audit}
+        = $dbh->do('DELETE FROM ' . $t->('audit') . ' WHERE happened_at < NOW() - INTERVAL ? DAY', undef, $daily_days)
+        + 0;
 
     return \%deleted;
 }

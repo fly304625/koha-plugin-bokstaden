@@ -3,6 +3,8 @@
 //
 // Generates staticapi.json (Koha plugin static_routes) from the files in assets/.
 // Every built file gets exactly one GET route; nothing else is served.
+// Also writes bundle.json: the hashed names of the entry script and stylesheet,
+// which the tool page reads to load the frontend.
 
 import { readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -43,4 +45,14 @@ for (const file of files(staticDir)) {
 }
 
 writeFileSync(join(pluginDir, 'staticapi.json'), JSON.stringify(spec, null, 2) + '\n');
+
+const names = readdirSync(staticDir);
+function entry(pattern, kind) {
+  const found = names.filter((n) => pattern.test(n));
+  if (found.length !== 1) throw new Error(`expected exactly one ${kind} in assets/, found ${String(found.length)}`);
+  return found[0];
+}
+const bundle = { js: entry(/^app-[\w-]+\.js$/, 'app-<hash>.js'), css: entry(/^app-[\w-]+\.css$/, 'app-<hash>.css') };
+writeFileSync(join(pluginDir, 'bundle.json'), JSON.stringify(bundle, null, 2) + '\n');
+console.log(`bundle.json: ${bundle.js}, ${bundle.css}`);
 console.log(`staticapi.json: ${Object.keys(spec).length} routes`);

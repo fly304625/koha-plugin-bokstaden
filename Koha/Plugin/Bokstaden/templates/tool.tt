@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 %]
 [% WRAPPER "wrapper-staff-tool-plugin.inc" method="tool" plugin_title="Bokstaden" %]
-    <link rel="stylesheet" href="[% static_base | html %]/app.css?v=[% version | uri %]" />
+    <link rel="stylesheet" href="[% static_base | html %]/[% bundle.css | uri %]" />
 
     <main id="bokstaden-root"
           class="bokstaden"
@@ -16,5 +16,5 @@
         </noscript>
     </main>
 
-    <script type="module" src="[% static_base | html %]/app.js?v=[% version | uri %]"></script>
+    <script type="module" src="[% static_base | html %]/[% bundle.js | uri %]"></script>
 [% END %]

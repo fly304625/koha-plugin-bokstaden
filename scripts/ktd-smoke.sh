@@ -135,7 +135,9 @@ printf '%s' "$json" | node -e '
     console.log(`OK  /world as staff -> 200, districts: ${w.districts.length}`);
   });' || fail "unexpected /world body: $json"
 
-for asset in app.js app.css; do
+bundle_json="$WORKDIR/Koha/Plugin/Bokstaden/bundle.json"
+[[ -f "$bundle_json" ]] || fail "bundle.json missing: run the frontend build first"
+for asset in $(node -e 'const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(b.js, b.css);' "$bundle_json"); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$STAFF_URL/api/v1/contrib/bokstaden/static/assets/$asset")
   [[ "$code" == "200" ]] || fail "static asset $asset returned $code (check the static_routes URL)"
   echo "OK  static/assets/$asset -> 200"

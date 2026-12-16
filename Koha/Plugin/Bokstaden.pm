@@ -10,6 +10,7 @@ use base qw(Koha::Plugins::Base);
 use C4::Context;
 use Mojo::JSON qw(decode_json);
 
+use Koha::Plugin::Bokstaden::Bundle;
 use Koha::Plugin::Bokstaden::Config;
 use Koha::Plugin::Bokstaden::Schema;
 use Koha::Plugin::Bokstaden::Retention;
@@ -88,6 +89,7 @@ sub tool {
         static_base   => '/api/v1/contrib/' . $self->api_namespace . '/static/assets',
         version       => $VERSION,
         default_theme => $self->config->get('default_theme'),
+        bundle        => Koha::Plugin::Bokstaden::Bundle->parse($self->mbf_read('bundle.json')),
     );
 
     return $self->output_html($template->output);

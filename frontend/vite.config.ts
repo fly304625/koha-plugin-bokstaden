@@ -20,10 +20,12 @@ export default defineConfig({
     rolldownOptions: {
       input: fileURLToPath(new URL('src/main.ts', import.meta.url)),
       output: {
-        // Stable entry names: the Koha template references app.js and app.css directly.
-        entryFileNames: 'app.js',
+        // Content hashes in every file name: a new build gets new URLs, so browsers never keep an old bundle.
+        // The Koha template finds the entry files through bundle.json (scripts/gen-staticapi.mjs).
+        entryFileNames: 'app-[hash].js',
         chunkFileNames: '[name]-[hash].js',
-        assetFileNames: (asset) => (asset.names.some((n) => n.endsWith('.css')) ? 'app.css' : '[name]-[hash][extname]'),
+        assetFileNames: (asset) =>
+          asset.names.some((n) => n.endsWith('.css')) ? 'app-[hash][extname]' : '[name]-[hash][extname]',
       },
     },
   },

@@ -15,15 +15,26 @@ Table names always come from Koha's C<get_qualified_table_name>, passed in as
 the C<table> callback. The personal-mode table is not created here: it is
 created only when a library enables personal mode (phase 2).
 
+Koha already puts the plugin name in front of every table
+(C<koha_plugin_bokstaden_daily>), so the short names here carry no
+prefix of their own. Version 0.0.1 previews used C<bokstaden_daily> and so on,
+which gave C<..._bokstaden_bokstaden_daily>; L</migrate> renames those.
+
 =cut
 
-my @TABLES = qw(bokstaden_daily bokstaden_quest_state bokstaden_town bokstaden_audit);
+my @TABLES = qw(daily quest_state town audit);
+
+# Personal-mode table: created only in phase 2, but always dropped on uninstall.
+my $PERSONAL = 'player';
+
+# Short names used by the 0.0.1 previews.
+my $LEGACY_PREFIX = 'bokstaden_';
 
 sub _ddl {
     my ($t) = @_;
 
     return (
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('bokstaden_daily') } (
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('daily') } (
             day        DATE        NOT NULL,
             branchcode VARCHAR(10) NOT NULL,
             metric     VARCHAR(32) NOT NULL,
@@ -31,7 +42,7 @@ sub _ddl {
             PRIMARY KEY (day, branchcode, metric)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('bokstaden_quest_state') } (
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('quest_state') } (
             quest_id     VARCHAR(64) NOT NULL,
             branchcode   VARCHAR(10) NOT NULL,
             completed_on DATE        NOT NULL,
@@ -39,12 +50,12 @@ sub _ddl {
             PRIMARY KEY (quest_id, branchcode, completed_on)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('bokstaden_town') } (
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('town') } (
             item        VARCHAR(64) NOT NULL PRIMARY KEY,
             unlocked_on DATE        NOT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('bokstaden_audit') } (
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('audit') } (
             id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             happened_at DATETIME     NOT NULL,
             staff_id    INT          NULL,
@@ -64,6 +75,7 @@ sub _ddl {
 sub install {
     my ($class, %args) = @_;
 
+    $class->migrate(%args);
     $args{dbh}->do($_) for _ddl($args{table});
     return 1;
 }
@@ -80,16 +92,50 @@ sub upgrade {
     return $class->install(%args);
 }
 
+=head2 migrate( dbh =E<gt> $dbh, table =E<gt> \&qualify )
+
+Renames tables from the 0.0.1 previews (doubled prefix) to the current names,
+keeping their data. Idempotent: a table is renamed only when the old one
+exists and the new one does not. Returns the number of renamed tables.
+
+=cut
+
+sub migrate {
+    my ($class, %args) = @_;
+    my ($dbh,   $t)    = @args{qw(dbh table)};
+
+    my $renamed = 0;
+    for my $name (@TABLES, $PERSONAL) {
+        my $old = $t->($LEGACY_PREFIX . $name);
+        my $new = $t->($name);
+        next if !_exists($dbh, $old) || _exists($dbh, $new);
+        $dbh->do("ALTER TABLE $old RENAME TO $new");
+        $renamed++;
+    }
+    return $renamed;
+}
+
+sub _exists {
+    my ($dbh, $table) = @_;
+    my $sth = $dbh->table_info(undef, undef, $table, 'TABLE');
+    my $row = $sth->fetchrow_arrayref;
+    $sth->finish;
+    return $row ? 1 : 0;
+}
+
 =head2 uninstall( dbh =E<gt> $dbh, table =E<gt> \&qualify )
 
-Drops every plugin table, including the personal-mode table if it exists.
+Drops every plugin table, including the personal-mode table and any table
+left with a 0.0.1 preview name.
 
 =cut
 
 sub uninstall {
     my ($class, %args) = @_;
 
-    $args{dbh}->do('DROP TABLE IF EXISTS ' . $args{table}->($_)) for @TABLES, 'bokstaden_player';
+    for my $name (@TABLES, $PERSONAL) {
+        $args{dbh}->do('DROP TABLE IF EXISTS ' . $args{table}->($_)) for $name, $LEGACY_PREFIX . $name;
+    }
     return 1;
 }
 
