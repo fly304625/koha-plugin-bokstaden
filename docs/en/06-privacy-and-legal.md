@@ -30,7 +30,9 @@
 Only branch-level aggregates are read and stored (e.g. "Branch A: 143 checkouts today"). For most branches this is not personal data. **Edge case:** a one-person branch makes branch counts effectively personal. Mitigations: small-number suppression (k = 5) on breakdowns, and the configuration page warns when a branch has very few active staff accounts.
 
 
-Team features (coins, decorations, thanks) store branch codes only: no staff or patron identifier, and for thanks not even the sending branch. The audit trail for decorations has no staff identifier.
+The town game (resources, buildings, tasks, storms, thanks) stores branch codes and counts only: no staff or patron identifier, and for thanks not even the sending branch. The audit trail has no staff identifier. Tasks and storms count real fixes per branch; a count below *k* is never shown, and progress is shown in quarters.
+
+**Thanks once a day, checked on the server.** To stop one session from sending the same thanks again, the server stores a *mark* for each thanks: a keyed hash (HMAC-SHA-256) of the Koha session id and the thanked branch, under a random key that exists for one day only. Neither the session id, the staff member nor the sending branch is stored. When the day changes, the key and all marks of the previous day are deleted, so older thanks cannot be linked to anyone. **Limit:** during the same day, someone with access to the database and to Koha's session table could recompute the marks and find out which branches a given session thanked that day. The marks are cosmetic data and gone the next day.
 
 ### Personal mode (opt-in)
 

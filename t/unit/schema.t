@@ -53,11 +53,43 @@ is($plugin->rename_preview_tables($dbh, $table),                                
 
 is_deeply(
     [$plugin->table_names],
-    [qw(daily quest_state town audit wallet decor thanks player)],
+    [qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark player)],
     'every table, personal-mode table included'
 );
 
-$dbh->do("CREATE TABLE koha_plugin_bokstaden_$_ (x INT)") for qw(wallet decor thanks);
+subtest '0.0.3 decorations and coins move into the game' => sub {
+    my $db = DBI->connect('dbi:SQLite::memory:', q{}, q{}, {RaiseError => 1, AutoCommit => 1, PrintError => 0});
+    my $t  = sub { 't_' . shift };
+    $db->do($_)
+        for (
+        'CREATE TABLE t_decor (branchcode TEXT, slot INT, item TEXT, built_on TEXT)',
+        'CREATE TABLE t_wallet (branchcode TEXT, earned INT, spent INT)',
+        'CREATE TABLE t_quest_state (quest_id TEXT)',
+        q{INSERT INTO t_decor VALUES ('CPL', 0, 'bench', '2026-12-10'), ('CPL', 2, 'statue', '2026-12-11')},
+        q{INSERT INTO t_wallet VALUES ('CPL', 130, 20), ('MPL', 5, 0)},
+        );
+    $db->do(
+        'CREATE TABLE t_plot (branchcode TEXT, slot INT, state TEXT, item TEXT, since TEXT, PRIMARY KEY (branchcode, slot))'
+    );
+    $db->do('CREATE TABLE t_stock (branchcode TEXT PRIMARY KEY, sparks INT)');
+
+    $plugin->migrate_decorations($db, $t);
+    is_deeply(
+        $db->selectall_arrayref('SELECT branchcode, slot, state, item FROM t_plot ORDER BY slot'),
+        [['CPL', 0, 'built', 'garden'], ['CPL', 2, 'built', 'statue']],
+        'decorations became buildings'
+    );
+    is_deeply(
+        $db->selectall_arrayref('SELECT branchcode, sparks FROM t_stock ORDER BY branchcode'),
+        [['CPL', 11], ['MPL', 0]],
+        'ten coins make a spark'
+    );
+    is_deeply(tables($db), [qw(t_plot t_stock)], 'old tables dropped');
+    $plugin->migrate_decorations($db, $t);
+    is($db->selectrow_array('SELECT COUNT(*) FROM t_plot'), 2, 'a second run changes nothing');
+};
+
+$dbh->do("CREATE TABLE koha_plugin_bokstaden_$_ (x INT)") for qw(wallet decor thanks stock);
 $plugin->drop_tables($dbh, $table);
 is_deeply(tables($dbh), [], 'drop_tables removes current and preview tables');
 

@@ -15,9 +15,8 @@ use Koha::Caches;
 use Koha::Plugin::Bokstaden;
 use Koha::Plugin::Bokstaden::Metrics;
 use Koha::Plugin::Bokstaden::Service::World;
-use Koha::Plugin::Bokstaden::Town;
 
-use constant CACHE_KEY => 'bokstaden:world:v1';
+use constant CACHE_KEY => 'bokstaden:world:v2';
 
 =head1 NAME
 
@@ -31,7 +30,8 @@ Returns the current town. Results are cached for C<cache_seconds> so that
 any number of open browsers cause at most one recomputation per interval.
 The cached town is the same for everyone; only C<you> (the branch the staff
 member is logged in at, which decides where they may build) is added per
-request.
+request. Building the town also moves the game to today and pays for tasks
+that real work in Koha has just completed.
 
 =cut
 
@@ -48,10 +48,8 @@ sub get {
             $world = Koha::Plugin::Bokstaden::Service::World->new(
                 metrics => Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh),
                 config  => $config,
-                town    => Koha::Plugin::Bokstaden::Town->new(
-                    dbh   => C4::Context->dbh,
-                    table => sub { $plugin->get_qualified_table_name(@_) },
-                ),
+                game    => $plugin->game,
+                town    => $plugin->town,
             )->build;
             $cache->set_in_cache(CACHE_KEY, $world, {expiry => $config->get('cache_seconds')});
         }

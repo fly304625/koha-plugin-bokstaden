@@ -18,10 +18,10 @@ flowchart LR
     Priv["Privacy (thresholds, HMAC pseudonyms)"]
     Cache["Koha::Caches (60 s)"]
     DB[("Koha DB: read-only queries\n+ plugin tables")]
-    Cron["cronjob_nightly: retention purge"]
+    Cron["cronjob_nightly: game day, retention purge"]
   end
   Tool --> Static
-  Store -- "GET /world (JSON)" --> API --> Svc --> Cache
+  Store -- "GET /world, POST actions (JSON)" --> API --> Svc --> Cache
   Svc --> Priv
   Svc --> DB
   Cron --> DB
@@ -33,6 +33,10 @@ flowchart LR
 |---|---|---|
 | `Bokstaden.pm` | Plugin entry: metadata, `install`/`upgrade`/`uninstall`, `tool`, `configure`, `api_routes`, `api_namespace`, `static_routes`, `cronjob_nightly` | Thin; no business logic |
 | `Bokstaden::Controller::World` | REST controller (Mojolicious + OpenAPI) | Validates input, calls service, renders JSON |
+| `Bokstaden::Controller::Game` | REST controller for the game actions and thanks | Checks CSRF, finds the branch the staff member is logged in at, maps refusals to 400/403/409/429 |
+| `Bokstaden::Rules` | The game rules without a database: buildings, income, tasks, storms | Pure functions and constants; unit-tested |
+| `Bokstaden::Game` | Applies the rules to the plugin tables: the game day, snapshot, actions | One transaction per action; guarded updates so resources never go below zero |
+| `Bokstaden::Town` | Thanks: daily counts, the server-side once-a-day rule | Stores no sender; see privacy |
 | `Bokstaden::Service::World` | Builds the world model from aggregates | Pure functions where possible; DB handle injected for testability |
 | `Bokstaden::Metrics::*` | One module per metric (holds waiting, overdues, activity…) | Each returns counts per branch; reviewed SQL with placeholders |
 | `Bokstaden::Privacy` | Small-number suppression, HMAC pseudonyms, retention rules | The only module allowed to touch staff identifiers |
@@ -44,7 +48,7 @@ flowchart LR
 - **Tool page**: `plugins/run.pl?class=…&method=tool` renders a minimal page that loads the bundled frontend from `static_routes`.
 - **REST API**: `api_routes` + `api_namespace = 'bokstaden'` → `/api/v1/contrib/bokstaden/world`. Authorisation through `x-koha-authorization` (staff access: `catalogue`). Configuration endpoints need the `plugins: configure` permission.
 - **CSRF**: every state-changing form uses `op=cud-…` and `[% INCLUDE 'csrf-token.inc' %]`; the plugin's REST write routes check the session's CSRF token themselves, because Koha's REST API does not (see API below).
-- **Nightly job**: `cronjob_nightly` purges data older than the configured retention.
+- **Nightly job**: `cronjob_nightly` starts the game day (income, tasks, the weekly storm), deletes the thanks marks of earlier days and purges data older than the configured retention.
 
 ## Data model (plugin tables)
 
@@ -53,21 +57,32 @@ All tables are created with `get_qualified_table_name()` and dropped on uninstal
 | Table | Purpose | Personal data? |
 |---|---|---|
 | `daily` | Per-branch, per-day aggregates (counts only) | No (branch level; small numbers suppressed in output) |
-| `quest_state` | Quest progress per branch / team | No |
-| `town` | Cosmetic upgrades, unlocked monuments | No |
-| `wallet` | Team coins per branch: totals earned and spent | No |
-| `decor` | Decorations per branch and plot | No |
+| `town` | Town-wide unlocks | No |
+| `stock` | Resources per branch team (totals), lamp street, workshop used today | No |
+| `plot` | Plots per branch: building site or building | No |
+| `helper` | Branches that helped build a shared building | No |
+| `task` | Today's tasks per branch: start value, goal, done | No |
+| `storm` | One row per week: kind, goal, dam, outcome, reward, chapter | No |
+| `season` | Season number, start, town level, storms held back | No |
 | `thanks` | Thanks received per branch and day; the sender is not stored | No |
+| `thanks_key`, `thanks_mark` | Random key of the day and keyed marks for the once-a-day thanks rule; deleted when the day changes | No (see privacy) |
 | `player` | **Personal mode only**: HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous) — created only when personal mode is enabled |
+
+Version 0.0.4 moves the 0.0.3 decorations to built plots (bench and flower bed become a reading garden), turns every 10 coins into 1 spark and drops `quest_state`, `wallet` and `decor`.
 
 ## API (v1)
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | GET | `/world` | `catalogue` | Current town: districts, metrics, quests, cosmetic state |
-| POST | `/decor` | `catalogue` | Build a decoration in the district of the branch you are logged in at, paid with team coins |
-| DELETE | `/decor/{slot}` | `catalogue` | Clear a plot in your own district (no refund) |
-| POST | `/thanks` | `catalogue` | Thank another branch's team; the sender is not stored |
+| POST | `/build` | `catalogue` | Build on a plot of your own district, or start a shared building |
+| POST | `/contribute` | `catalogue` | Help build a shared building (the town hall) |
+| POST | `/lamp-street` | `catalogue` | Light the lamp street: one more plot |
+| POST | `/convert` | `catalogue` | Workshop: 3 of the largest resource to 1 spark, once a day |
+| POST | `/gift` | `catalogue` | Bridge: give 10 of the largest resource to the neighbouring branch |
+| POST | `/dam` | `catalogue` | Put 10 of the largest resource into this week's dam |
+| POST | `/storm` | `catalogue` | Lighthouse: choose which of the two forecast storms the town meets |
+| POST | `/thanks` | `catalogue` | Thank another branch's team, once a day per session; the sender is not stored |
 | GET | `/quests` | `catalogue` | Active quests with progress |
 | GET | `/me` | `catalogue` | Personal mode only: own progress (404 when disabled) |
 | PUT | `/me/preferences` | `catalogue` | Personal mode only: theme, reduced motion, opt-out |

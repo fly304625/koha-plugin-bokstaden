@@ -14,4 +14,16 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Team town (0.0.3): team coins per branch from quests, cosmetic decorations on 6 park plots of the team's own district, thanks to other teams shown as lanterns. No staff identifiers are stored; the sender of thanks is not stored. New tables `wallet`, `decor`, `thanks`; table definitions and migrations moved into the main plugin class.
 - Public demo on GitHub Pages (`frontend/demo`, `npm run build:demo`): the unchanged frontend runs on made-up branches and numbers through an in-browser stand-in for the API that applies the same rules (k=5 suppression, light levels, quests, coins, decorations, thanks). No requests leave the browser; a reload starts over. Not part of the .kpz.
 - Documentation in Ukrainian (`README.uk.md`, `docs/uk/`) next to English (primary) and Swedish; the docs parity check covers all three. Screenshots of the four styles and of the panel, decorations, thanks and text view in each language (`docs/images/`, made from made-up data).
+- Town game (0.0.4): four resources per branch team from yesterday's real work, measured against the branch's own usual day; up to three daily tasks per district from real problems (holds waiting too long, holds to pull, overdues, transfers), each with a link to the matching Koha page and completed only by real fixes; buildings on plots (workshop, warehouse, pier, bridge, reading garden, lighthouse, lamp street) and a town hall built by several branches together; a weekly storm from the library's biggest problem with soft stakes (it never takes anything away) and a dam; 12-week seasons that keep the town; story chapters for storms held back. Every moving thing in the town reacts to a click and leads to a card or a Koha page. New tables `stock`, `plot`, `helper`, `task`, `storm`, `season`, `thanks_key`, `thanks_mark`; new routes `POST /build`, `/contribute`, `/lamp-street`, `/convert`, `/gift`, `/dam`, `/storm`.
+- Four worlds: Town, Caravan across the dunes, Undersea expedition and Sky islands (original settings and texts), chosen per browser with a library default.
+- Thanks once a day per branch is now also enforced on the server, per Koha session, with keyed marks under a random key of the day that is deleted with the marks when the day changes. Who thanked is still not stored.
+- The nightly cron job also starts the game day and deletes old thanks marks.
 - CI: Perl and TypeScript lint/tests, koha-testing-docker matrix, REUSE, docs parity, external-URL guard, SBOM.
+
+### Changed
+- Upgrading from 0.0.3 keeps the town: decorations become built plots (bench with lamp and flower bed become a reading garden), every 10 team coins become 1 spark. The styles Cozy town, Winter and Neon night become the Town world; Desert planet becomes Caravan across the dunes.
+- `GET /world` returns schema version 2 (resources, plots, tasks, storm, season).
+- The public demo runs the new game with an "End the day" button; the plugin follows the library's real day.
+
+### Removed
+- Quests with coins, the `quest_state`, `wallet` and `decor` tables, and the `/decor` routes (replaced by the town game).

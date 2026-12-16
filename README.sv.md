@@ -12,27 +12,27 @@ Pluginen är byggd för europeiska folkbibliotek från första dagen: inbyggt in
 
 ## Prova
 
-En [publik demo](https://fly304625.github.io/koha-plugin-bokstaden/) kör pluginens 3D-stad i din webbläsare med påhittade filialer och siffror. Ingen Koha behövs och inget skickas någonstans; ladda om sidan för att börja om.
+En [publik demo](https://fly304625.github.io/koha-plugin-bokstaden/) kör spelet i din webbläsare med påhittade filialer och siffror. Ingen Koha behövs och inget skickas någonstans; "Koha" där är bara en attrapp, och knappen "Avsluta dagen" låter dig spela en vecka på några minuter. Ladda om sidan för att börja om.
 
 ## Så ser det ut
 
 Skärmbilderna använder påhittade filialer och siffror.
 
-| Mysig stad | Vinter |
+| Staden | Karavanen över dynerna |
 |---|---|
-| ![Stilen Mysig stad: en svävande ö med fem kvarter, floder med båtar, gator och parker i dagsljus](docs/images/style-cozy.jpg) | ![Stilen Vinter: samma stad under snö, med snötäckta tak och granar](docs/images/style-winter.jpg) |
-| **Ökenplanet** | **Neonnatt** |
-| ![Stilen Ökenplanet i skymning: kupolhus, palmer och lysande fönster under en lila himmel](docs/images/style-desert.jpg) | ![Stilen Neonnatt: mörka torn med lysande kanter och tända fönster](docs/images/style-neon.jpg) |
+| ![Världen Staden: en svävande ö med fem kvarter, floder med båtar, stormkortet och dagens uppdrag med knappar till Koha](docs/images/world-city.jpg) | ![Karavanen över dynerna: oasbibliotek med kupolhus på en bärnstensplanet, med samma storm och uppdrag](docs/images/world-dunes.jpg) |
+| **Undervattensexpeditionen** | **Himmelsöarna** |
+| ![Undervattensexpeditionen: kupolstationer på havsbotten med ubåtar mellan dem](docs/images/world-deep.jpg) | ![Himmelsöarna: varje filial på sin egen svävande ö, med luftskepp mellan dem](docs/images/world-sky.jpg) |
 
-| Kvarter och uppdrag | Bygga en utsmyckning |
+| Kvarter och länkar in i Koha | Veckans rapport |
 |---|---|
-| ![Kvarterspanel med dagens siffror, små tal visas som "färre än 5", och förloppsstaplar för uppdrag](docs/images/sv/panel.jpg) | ![Det egna kvarteret: lagmynt, byggda utsmyckningar med knappen Ta bort och ett formulär för att bygga på en ledig tomt](docs/images/sv/build.jpg) |
-| **Tacka ett annat lag** | **Textvy** |
-| ![Ett annat kvarter efter ett tack: lyktor svävar över det och knappen säger att laget har tackats i dag](docs/images/sv/thanks.jpg) | ![Textvy med samma information som 3D-staden, ett kort per filial](docs/images/sv/text.jpg) |
+| ![Kvarterskortet för den egna filialen: reservationer, försenade lån och transporter, knappar som öppnar rätt Koha-sidor och lyktgatan att bygga](docs/images/sv/district.jpg) | ![Veckans rapport efter en storm som hållits tillbaka: en sällsynt fontän till varje filial och berättelsens första kapitel](docs/images/sv/storm.jpg) |
+| **Textvy** | |
+| ![Textvy med samma information som 3D-staden: antal, resurser, tomter och dagens uppdrag, ett kort per filial](docs/images/sv/text.jpg) | |
 
 ## Status
 
-Pre-alfa (0.0.3). Lagets 3D-stad fungerar i Koha: fyra stilar, uppdrag, lagmynt, utsmyckningar och tack, plus en fullständig textvy. Se [färdplanen](docs/sv/08-fardplan.md).
+Pre-alfa (0.0.4). Stadsspelet fungerar i Koha: fyra världar, resurser från gårdagens verkliga arbete, dagliga uppdrag som öppnar rätt Koha-sidor, byggnader, en veckostorm som hela biblioteket håller tillbaka tillsammans och kapitel i en berättelse, plus en fullständig textvy. Se [speldesignen](docs/sv/02-speldesign.md) och [färdplanen](docs/sv/08-fardplan.md).
 
 ## Principer
 

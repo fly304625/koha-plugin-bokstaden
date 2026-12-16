@@ -12,27 +12,27 @@ It is designed for European public libraries from day one: privacy by design, te
 
 ## Try it
 
-A [public demo](https://fly304625.github.io/koha-plugin-bokstaden/) runs the plugin's 3D town in your browser on made-up branches and numbers. No Koha is needed and nothing is sent anywhere; reload the page to start over.
+A [public demo](https://fly304625.github.io/koha-plugin-bokstaden/) runs the game in your browser on made-up branches and numbers. No Koha is needed and nothing is sent anywhere; "Koha" there is only a stand-in, and an "End the day" button lets you play a week in a few minutes. Reload the page to start over.
 
 ## What it looks like
 
 The screenshots use made-up branches and numbers.
 
-| Cozy town | Winter |
+| Town | Caravan across the dunes |
 |---|---|
-| ![Cozy town style: a floating island with five districts, rivers with boats, streets and parks in daylight](docs/images/style-cozy.jpg) | ![Winter style: the same town under snow, with snowy roofs and fir trees](docs/images/style-winter.jpg) |
-| **Desert planet** | **Neon night** |
-| ![Desert planet style at dusk: domed houses, palm trees and glowing windows under a purple sky](docs/images/style-desert.jpg) | ![Neon night style: dark towers with glowing edges and lit windows](docs/images/style-neon.jpg) |
+| ![Town world: a floating island with five districts, rivers with boats, the storm card and today's tasks with "Open in Koha" buttons](docs/images/world-city.jpg) | ![Caravan across the dunes: oasis libraries with domed houses on an amber planet, with the same storm and tasks](docs/images/world-dunes.jpg) |
+| **Undersea expedition** | **Sky islands** |
+| ![Undersea expedition: dome stations on the ocean floor with submarines between them](docs/images/world-deep.jpg) | ![Sky islands: each branch on its own floating island, with airships between them](docs/images/world-sky.jpg) |
 
-| District and quests | Building a decoration |
+| District and links into Koha | Week report |
 |---|---|
-| ![District panel with today's counts, small numbers shown as "fewer than 5", and quest progress bars](docs/images/en/panel.jpg) | ![Own district: team coins, built decorations with Remove buttons, and a form to build a new one on a free plot](docs/images/en/build.jpg) |
-| **Thanking another team** | **Text view** |
-| ![Another district after a thanks: lanterns float above it and the button says the team was thanked today](docs/images/en/thanks.jpg) | ![Text view with the same information as the 3D town, one card per branch](docs/images/en/text.jpg) |
+| ![District card of the own branch: holds, overdues and items in transit, buttons that open the matching Koha pages, and the lamp street to build](docs/images/en/district.jpg) | ![Week report after a storm held back: a rare fountain for every branch and the first chapter of the story](docs/images/en/storm.jpg) |
+| **Text view** | |
+| ![Text view with the same information as the 3D town: counts, resources, plots and today's tasks, one card per branch](docs/images/en/text.jpg) | |
 
 ## Status
 
-Pre-alpha (0.0.3). The 3D team town works in Koha: four styles, quests, team coins, decorations and thanks, plus a full text view. See the [roadmap](docs/en/08-roadmap.md).
+Pre-alpha (0.0.4). The town game works in Koha: four worlds, resources from yesterday's real work, daily tasks that open the right Koha pages, buildings, a weekly storm the whole library holds back together, and story chapters, plus a full text view. See the [game design](docs/en/02-game-design.md) and the [roadmap](docs/en/08-roadmap.md).
 
 ## Principles
 

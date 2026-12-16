@@ -30,7 +30,9 @@
 Endast aggregat per filial läses och lagras (t.ex. "Filial A: 143 utlån i dag"). För de flesta filialer är detta inte personuppgifter. **Gränsfall:** på en filial med en enda anställd blir filialens siffror i praktiken personliga. Åtgärder: undertryckning av små tal (k = 5) i uppdelningar, och konfigurationssidan varnar när en filial har mycket få aktiva personalkonton.
 
 
-Lagfunktionerna (mynt, utsmyckningar, tack) sparar bara filialkoder: ingen identitet för personal eller låntagare, och för tack inte ens den avsändande filialen. Granskningsloggen för utsmyckningar har ingen personalidentitet.
+Stadsspelet (resurser, byggnader, uppdrag, stormar, tack) sparar bara filialkoder och antal: ingen identitet för personal eller låntagare, och för tack inte ens den avsändande filialen. Granskningsloggen har ingen personalidentitet. Uppdrag och stormar räknar verkliga åtgärder per filial; ett antal under *k* visas aldrig, och framsteg visas i fjärdedelar.
+
+**Ett tack per dag, kontrollerat på servern.** För att en session inte ska kunna skicka samma tack igen sparar servern ett *märke* för varje tack: en nyckelad hash (HMAC-SHA-256) av Koha-sessionens id och den tackade filialen, med en slumpnyckel som bara finns en dag. Varken sessionens id, den anställda eller den avsändande filialen sparas. När dagen byts raderas nyckeln och alla märken från föregående dag, så äldre tack kan inte kopplas till någon. **Begränsning:** under samma dag kan den som har åtkomst till databasen och Kohas sessionstabell räkna om märkena och se vilka filialer en viss session tackade den dagen. Märkena är kosmetiska uppgifter och borta nästa dag.
 
 ### Personligt läge (frivilligt)
 

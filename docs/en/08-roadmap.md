@@ -14,8 +14,8 @@ Estimates assume one developer working part time; they are planning aids, not pr
 ## Phase 1 — MVP: team town (6–8 weeks)
 
 - Metrics: activity per branch/day, holds waiting (+ age), overdues
-- Quests: 3 built-in quest types, branch scope
-- 3D night town + full 2D/text view, keyboard control, reduced motion
+- Town game (in 0.0.4): resources from real work, 4 daily task types with links into Koha, buildings, a shared town hall, weekly storms with soft stakes, seasons and story chapters
+- 3D town in four worlds + full 2D/text view, keyboard control, reduced motion
 - Configuration page with safe defaults; retention purge via `cronjob_nightly`
 - i18n: en, sv, uk
 - Security review, accessibility review, performance test
@@ -29,7 +29,7 @@ Estimates assume one developer working part time; they are planning aids, not pr
 - Quest packs (JSON, schema-validated, no SQL) and a pack import/export UI
 - Onboarding quests for new staff
 - Personal self-view mode with all safeguards and templates
-- Second theme (Nordic winter village)
+- More story seasons for the four worlds (original texts or public-domain books)
 - Weblate for translations
 - **v0.5.0**
 

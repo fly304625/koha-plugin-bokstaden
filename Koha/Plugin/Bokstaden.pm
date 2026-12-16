@@ -12,10 +12,13 @@ use Mojo::JSON qw(decode_json);
 
 use Koha::Plugin::Bokstaden::Bundle;
 use Koha::Plugin::Bokstaden::Config;
+use Koha::Plugin::Bokstaden::Game;
+use Koha::Plugin::Bokstaden::Metrics;
 use Koha::Plugin::Bokstaden::Retention;
 use Koha::Plugin::Bokstaden::Snapshot;
+use Koha::Plugin::Bokstaden::Town;
 
-our $VERSION         = '0.0.3';
+our $VERSION         = '0.0.4';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -69,6 +72,38 @@ sub config {
     my %stored = map { $_ => scalar $self->retrieve_data($_) } Koha::Plugin::Bokstaden::Config->all_keys;
 
     return Koha::Plugin::Bokstaden::Config->new(\%stored);
+}
+
+=head2 game
+
+The town game on this instance's tables and Koha's live data.
+
+=cut
+
+sub game {
+    my ($self) = @_;
+
+    my $dbh = C4::Context->dbh;
+    return Koha::Plugin::Bokstaden::Game->new(
+        dbh     => $dbh,
+        table   => sub { $self->get_qualified_table_name(@_) },
+        metrics => Koha::Plugin::Bokstaden::Metrics->new(dbh => $dbh),
+        config  => $self->config,
+    );
+}
+
+=head2 town
+
+Thanks between branch teams.
+
+=cut
+
+sub town {
+    my ($self) = @_;
+    return Koha::Plugin::Bokstaden::Town->new(
+        dbh   => C4::Context->dbh,
+        table => sub { $self->get_qualified_table_name(@_) },
+    );
 }
 
 =head2 tool
@@ -145,7 +180,10 @@ the previous version's.
 
 =cut
 
-my @TABLES = qw(daily quest_state town audit wallet decor thanks);
+my @TABLES = qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark);
+
+# Tables of earlier versions: migrated by upgrade() and always dropped on uninstall.
+my @LEGACY = qw(quest_state wallet decor);
 
 # Personal-mode table: created only in phase 2, but always dropped on uninstall.
 my $PERSONAL = 'player';
@@ -164,14 +202,6 @@ sub _ddl {
             PRIMARY KEY (day, branchcode, metric)
         ) $TABLE_OPTIONS",
 
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('quest_state') } (
-            quest_id     VARCHAR(64) NOT NULL,
-            branchcode   VARCHAR(10) NOT NULL,
-            completed_on DATE        NOT NULL,
-            coins        INT UNSIGNED NOT NULL DEFAULT 0,
-            PRIMARY KEY (quest_id, branchcode, completed_on)
-        ) $TABLE_OPTIONS",
-
         "CREATE TABLE IF NOT EXISTS ${\ $t->('town') } (
             item        VARCHAR(64) NOT NULL PRIMARY KEY,
             unlocked_on DATE        NOT NULL
@@ -186,22 +216,6 @@ sub _ddl {
             KEY happened_at (happened_at)
         ) $TABLE_OPTIONS",
 
-        # 0.0.3: team coins per branch. Totals only, so retention never changes a balance.
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('wallet') } (
-            branchcode VARCHAR(10)  NOT NULL PRIMARY KEY,
-            earned     INT UNSIGNED NOT NULL DEFAULT 0,
-            spent      INT UNSIGNED NOT NULL DEFAULT 0
-        ) $TABLE_OPTIONS",
-
-        # 0.0.3: cosmetic decorations on the plots of a district.
-        "CREATE TABLE IF NOT EXISTS ${\ $t->('decor') } (
-            branchcode VARCHAR(10)      NOT NULL,
-            slot       TINYINT UNSIGNED NOT NULL,
-            item       VARCHAR(32)      NOT NULL,
-            built_on   DATE             NOT NULL,
-            PRIMARY KEY (branchcode, slot)
-        ) $TABLE_OPTIONS",
-
         # 0.0.3: thanks received per branch and day. The sender is never stored.
         "CREATE TABLE IF NOT EXISTS ${\ $t->('thanks') } (
             day        DATE         NOT NULL,
@@ -209,7 +223,99 @@ sub _ddl {
             n          INT UNSIGNED NOT NULL DEFAULT 0,
             PRIMARY KEY (day, branchcode)
         ) $TABLE_OPTIONS",
+
+        # 0.0.4: resources of each branch team. Totals only.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('stock') } (
+            branchcode  VARCHAR(10)  NOT NULL PRIMARY KEY,
+            light       INT UNSIGNED NOT NULL DEFAULT 0,
+            bricks      INT UNSIGNED NOT NULL DEFAULT 0,
+            cargo       INT UNSIGNED NOT NULL DEFAULT 0,
+            sparks      INT UNSIGNED NOT NULL DEFAULT 0,
+            lamp_street TINYINT      NOT NULL DEFAULT 0,
+            workshop_on DATE         NULL
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: the plots of a district: a building site (with what was paid) or a building.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('plot') } (
+            branchcode VARCHAR(10)      NOT NULL,
+            slot       TINYINT UNSIGNED NOT NULL,
+            state      VARCHAR(8)       NOT NULL,
+            item       VARCHAR(32)      NOT NULL,
+            light      INT UNSIGNED     NOT NULL DEFAULT 0,
+            bricks     INT UNSIGNED     NOT NULL DEFAULT 0,
+            cargo      INT UNSIGNED     NOT NULL DEFAULT 0,
+            sparks     INT UNSIGNED     NOT NULL DEFAULT 0,
+            since      DATE             NOT NULL,
+            PRIMARY KEY (branchcode, slot)
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: branches that helped build a shared site (the town hall).
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('helper') } (
+            branchcode VARCHAR(10)      NOT NULL,
+            slot       TINYINT UNSIGNED NOT NULL,
+            helper     VARCHAR(10)      NOT NULL,
+            PRIMARY KEY (branchcode, slot, helper)
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: today's tasks of each branch.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('task') } (
+            day         DATE         NOT NULL,
+            branchcode  VARCHAR(10)  NOT NULL,
+            page        VARCHAR(16)  NOT NULL,
+            start_value INT UNSIGNED NOT NULL,
+            need        INT UNSIGNED NOT NULL,
+            done        TINYINT      NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, branchcode, page)
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: the storm of each week (kind NULL: a calm week).
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('storm') } (
+            week        DATE             NOT NULL PRIMARY KEY,
+            kind        VARCHAR(16)      NULL,
+            start_value INT UNSIGNED     NOT NULL DEFAULT 0,
+            need        INT UNSIGNED     NOT NULL DEFAULT 0,
+            dam         INT UNSIGNED     NOT NULL DEFAULT 0,
+            choice      VARCHAR(64)      NOT NULL DEFAULT '',
+            outcome     VARCHAR(8)       NULL,
+            progress    TINYINT UNSIGNED NULL,
+            reward      VARCHAR(32)      NULL,
+            chapter     INT UNSIGNED     NULL
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: the season (one row).
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('season') } (
+            id          TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+            number      INT UNSIGNED     NOT NULL,
+            started     DATE             NOT NULL,
+            city_level  INT UNSIGNED     NOT NULL DEFAULT 1,
+            wins        INT UNSIGNED     NOT NULL DEFAULT 0,
+            hall_branch VARCHAR(10)      NULL
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: the random key of the day for thanks marks; deleted when the day changes.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('thanks_key') } (
+            day DATE     NOT NULL PRIMARY KEY,
+            k   CHAR(64) NOT NULL
+        ) $TABLE_OPTIONS",
+
+        # 0.0.4: one mark per session and thanked branch, without the session or the branch.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('thanks_mark') } (
+            day  DATE         NOT NULL,
+            mark VARCHAR(100) NOT NULL,
+            PRIMARY KEY (day, mark)
+        ) $TABLE_OPTIONS",
     );
+}
+
+=head2 table_definitions( \&qualify )
+
+The C<CREATE TABLE> statements of every current table.
+
+=cut
+
+sub table_definitions {
+    my ($class, $table) = @_;
+    return _ddl($table);
 }
 
 =head2 table_names
@@ -245,6 +351,10 @@ step is idempotent.
 
 =item 0.0.3: C<wallet>, C<decor> and C<thanks> are created.
 
+=item 0.0.4: the town game's tables are created, decorations and coins move
+into it (L</migrate_decorations>) and C<quest_state>, C<wallet> and C<decor>
+are dropped.
+
 =back
 
 =cut
@@ -257,6 +367,7 @@ sub upgrade {
 
     $self->rename_preview_tables($dbh, $table);
     $dbh->do($_) for _ddl($table);
+    $self->migrate_decorations($dbh, $table);
     return 1;
 }
 
@@ -283,6 +394,45 @@ sub rename_preview_tables {
         $renamed++;
     }
     return $renamed;
+}
+
+=head2 migrate_decorations( $dbh, \&qualify )
+
+0.0.3 to 0.0.4: every decoration becomes a building on the same plot (bench
+and flowers become a reading garden), and every 10 team coins become one
+spark. Then the old C<decor>, C<wallet> and C<quest_state> tables are dropped.
+Idempotent: does nothing once they are gone.
+
+=cut
+
+my %DECOR_TO_BUILDING
+    = (bench => 'garden', flowers => 'garden', fountain => 'fountain', gazebo => 'gazebo', statue => 'statue');
+
+sub migrate_decorations {
+    my ($self, $dbh, $table) = @_;
+
+    my ($decor, $wallet, $plot, $stock) = map { $table->($_) } qw(decor wallet plot stock);
+    if (_table_exists($dbh, $decor)) {
+        my $rows = $dbh->selectall_arrayref("SELECT branchcode, slot, item, built_on FROM $decor");
+        for my $row (@{$rows}) {
+            my ($branch, $slot, $item, $day) = @{$row};
+            next
+                if $dbh->selectrow_array("SELECT COUNT(*) FROM $plot WHERE branchcode = ? AND slot = ?",
+                undef, $branch, $slot);
+            $dbh->do("INSERT INTO $plot (branchcode, slot, state, item, since) VALUES (?, ?, 'built', ?, ?)",
+                undef, $branch, $slot, $DECOR_TO_BUILDING{$item} // 'garden', $day);
+        }
+    }
+    if (_table_exists($dbh, $wallet)) {
+        my $rows = $dbh->selectall_arrayref("SELECT branchcode, earned - spent FROM $wallet");
+        for my $row (@{$rows}) {
+            my ($branch, $coins) = @{$row};
+            next if $dbh->selectrow_array("SELECT COUNT(*) FROM $stock WHERE branchcode = ?", undef, $branch);
+            $dbh->do("INSERT INTO $stock (branchcode, sparks) VALUES (?, ?)", undef, $branch, int(($coins // 0) / 10));
+        }
+    }
+    $dbh->do("DROP TABLE IF EXISTS $_") for map { $table->($_) } @LEGACY;
+    return;
 }
 
 sub _table_exists {
@@ -314,7 +464,7 @@ sub uninstall {
 sub drop_tables {
     my ($self, $dbh, $table) = @_;
 
-    for my $name (@TABLES, $PERSONAL) {
+    for my $name (@TABLES, @LEGACY, $PERSONAL) {
         $dbh->do('DROP TABLE IF EXISTS ' . $table->($_)) for $name, "bokstaden_$name";
     }
     return;
@@ -322,8 +472,9 @@ sub drop_tables {
 
 =head2 cronjob_nightly
 
-Stores yesterday's per-branch aggregates and purges data older than the
-configured retention.
+Stores yesterday's per-branch aggregates, moves the game to the new day
+(income, tasks, the week's storm), forgets yesterday's thanks marks and
+purges data older than the configured retention.
 
 =cut
 
@@ -335,6 +486,9 @@ sub cronjob_nightly {
     my $config = $self->config;
 
     Koha::Plugin::Bokstaden::Snapshot->store_yesterday(dbh => $dbh, table => $table);
+    my $game = $self->game;
+    $game->tick;
+    $self->town->forget_marks($game->today);
     Koha::Plugin::Bokstaden::Retention->purge(dbh => $dbh, table => $table, config => $config);
 
     return;

@@ -9,60 +9,49 @@ use Test::Exception;
 
 use Koha::Plugin::Bokstaden::Config;
 use Koha::Plugin::Bokstaden::Service::World;
-
-{
-
-    package FakeMetrics;
-    sub new { my ($class, %data) = @_; return bless {%data}, $class }
-    sub branches { my ($self) = @_; return $self->{branches} }
-
-    sub activity {
-        my ($self, %args) = @_;
-        $self->{seen}{activity} = \%args;
-        return $self->{activity};
-    }
-
-    sub holds_waiting {
-        my ($self, %args) = @_;
-        $self->{seen}{holds} = \%args;
-        return $self->{holds};
-    }
-
-    sub overdues {
-        my ($self, %args) = @_;
-        $self->{seen}{overdues} = \%args;
-        return $self->{overdues};
-    }
-}
+use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use Bokstaden::TestDb;
 
 {
 
     package FakeTown;    ## no critic (Modules::ProhibitMultiplePackages)
     sub new { return bless {}, shift }
 
-    sub record_quests {
-        my ($self, $day, $quests) = @_;
-        $self->{recorded} = {day => $day, quests => $quests};
-        return 0;
-    }
-    sub balances    { return {CPL => 40} }
-    sub decorations { return {CPL => [{slot => 2, item => 'fountain'}]} }
-
     sub thanks_since {
         my ($self, $day) = @_;
         $self->{since} = $day;
         return {MPL => 3};
+    }
+
+    package FakeGame;    ## no critic (Modules::ProhibitMultiplePackages)
+    sub new  { return bless {}, shift }
+    sub tick { my ($self) = @_; $self->{ticked}++; return 1 }
+
+    sub snapshot {
+        return {
+            season     => {number => 1, week => 2, weeks => 12, city_level => 1, wins => 1},
+            day        => 1,
+            storm      => {kind => 'lamps', progress => 0.25, dam => 10, shares => {CPL => 100}, choice => []},
+            last_storm => undef,
+            catalog  => [{id => 'workshop', kind => q{}, cost => {light => 0, bricks => 40, cargo => 0, sparks => 0}}],
+            slots    => 6,
+            branches =>
+                {CPL => {stock => {light => 1, bricks => 2, cargo => 3, sparks => 4}, tasks => [], plots => []}},
+        };
     }
 }
 
 local $ENV{TZ} = 'Europe/Stockholm';
 POSIX::tzset();
 
-my $metrics = FakeMetrics->new(
+my $metrics = Bokstaden::FakeMetrics->new(
     branches => [{code => 'CPL', name => 'Centerville'}, {code => 'MPL', name => 'Midway'}],
     activity => {CPL => {issue   => 40, return => 60, renew => 2}, MPL => {issue => 1}},
     holds    => {CPL => {waiting => 8,  old    => 6}},
     overdues => {CPL => 3, MPL => 12},
+    pull     => {MPL => 7},
+    transit  => {CPL => 2},
 );
 
 my $now     = 1_781_611_200;                                              # 2026-06-16 12:00:00 UTC (14:00 in Stockholm)
@@ -74,21 +63,22 @@ my $service = Koha::Plugin::Bokstaden::Service::World->new(
 my $world = $service->build;
 
 subtest 'envelope' => sub {
-    is($world->{schema_version},      1,                      'schema version');
+    is($world->{schema_version},      2,                      'schema version');
     is($world->{mode},                'team',                 'team mode');
     is($world->{k},                   5,                      'k exposed');
+    is($world->{holds_days},          5,                      'when a hold is old');
     is($world->{generated_at},        '2026-06-16T12:00:00Z', 'UTC timestamp');
     is(scalar @{$world->{districts}}, 2,                      'one district per branch');
 };
 
 subtest 'queries are bounded by the local day' => sub {
     is_deeply(
-        $metrics->{seen}{activity},
+        $metrics->{seen}{activity}[0],
         {from => '2026-06-16 00:00:00', to => '2026-06-17 00:00:00'},
         'activity window'
     );
-    is($metrics->{seen}{holds}{older_than}, '2026-06-11 14:00:00', 'holds older than 5 days');
-    is($metrics->{seen}{overdues}{now},     '2026-06-16 14:00:00', 'overdue cutoff is now');
+    is($metrics->{seen}{holds_waiting}[0]{older_than}, '2026-06-11 14:00:00', 'holds older than 5 days');
+    is($metrics->{seen}{overdues}[0]{now},             '2026-06-16 14:00:00', 'overdue cutoff is now');
 };
 
 my %d = map { $_->{code} => $_ } @{$world->{districts}};
@@ -99,6 +89,8 @@ subtest 'suppression' => sub {
     is_deeply($d{MPL}{activity}{issue}, {value => undef, below => 5}, 'single checkout hidden');
     is_deeply($d{CPL}{overdues},        {value => undef, below => 5}, 'small overdue count hidden');
     is_deeply($d{MPL}{holds}{waiting},  {value => 0},                 'missing branch means zero');
+    is_deeply($d{MPL}{pending},         {value => 7},                 'holds to pull');
+    is_deeply($d{CPL}{transit},         {value => undef, below => 5}, 'few in transit hidden');
 };
 
 subtest 'levels' => sub {
@@ -108,39 +100,32 @@ subtest 'levels' => sub {
     is($d{MPL}{rust},  0,    'no holds, no rust');
 };
 
-subtest 'quests are evaluated on raw values but expose only status' => sub {
-    my %q = map { $_->{id} => $_ } @{$d{CPL}{quests}};
-    is($q{'holds.waiting.long'}{status}, 'open', 'old holds remain');
-    is($q{'overdues.down'}{status},      'open', 'overdues remain');
-    is($q{'town.awake'}{status},         'done', 'branch is active');
-    ok(!exists $q{'overdues.down'}{value}, 'no raw value in quest output');
+subtest 'without a game the town is empty and calm' => sub {
+    is_deeply($d{CPL}{plots}, [], 'no plots');
+    is_deeply($d{CPL}{tasks}, [], 'no tasks');
+    is($d{CPL}{thanks},       0,     'no thanks');
+    is($world->{storm}{kind}, undef, 'no storm');
+    is_deeply($world->{catalog}, [], 'no catalogue');
 };
 
-subtest 'without a town the district has empty town data' => sub {
-    is($d{CPL}{coins}, 0, 'no coins');
-    is_deeply($d{CPL}{decor}, [], 'no decorations');
-    is($d{CPL}{thanks}, 0, 'no thanks');
-    is($world->{slots}, 6, 'plots per district');
-    is_deeply([map { $_->{id} } @{$world->{catalog}}], [qw(bench flowers fountain gazebo statue)], 'catalogue');
-};
-
-subtest 'with a town' => sub {
-    my $town = FakeTown->new;
-    my $w    = Koha::Plugin::Bokstaden::Service::World->new(
+subtest 'with a game and a town' => sub {
+    my ($game, $town) = (FakeGame->new, FakeTown->new);
+    my $w = Koha::Plugin::Bokstaden::Service::World->new(
         metrics => $metrics,
         config  => Koha::Plugin::Bokstaden::Config->new({}),
+        game    => $game,
         town    => $town,
         now     => sub {$now},
     )->build;
     my %wd = map { $_->{code} => $_ } @{$w->{districts}};
 
-    is($town->{recorded}{day}, '2026-06-16', 'quests recorded for the local day');
-    is_deeply([sort keys %{$town->{recorded}{quests}}], [qw(CPL MPL)], 'for every branch');
-    is($town->{since},  '2026-06-10', 'thanks of the last 7 days');
-    is($wd{CPL}{coins}, 40,           'balance');
-    is_deeply($wd{CPL}{decor}, [{slot => 2, item => 'fountain'}], 'decorations');
-    is($wd{MPL}{thanks}, 3, 'thanks');
-    is($wd{MPL}{coins},  0, 'branch without a wallet has no coins');
+    is($game->{ticked},         1,            'the game moved to today first');
+    is($town->{since},          '2026-06-10', 'thanks of the last 7 days');
+    is($wd{MPL}{thanks},        3,            'thanks');
+    is($w->{storm}{kind},       'lamps',      'storm');
+    is($w->{season}{week},      2,            'season');
+    is($wd{CPL}{stock}{sparks}, 4,            'resources merged into the district');
+    is_deeply($wd{MPL}{stock}, {light => 0, bricks => 0, cargo => 0, sparks => 0}, 'a branch new to the game');
 };
 
 subtest 'constructor checks' => sub {

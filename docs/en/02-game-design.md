@@ -7,7 +7,7 @@
 3. Quests point at real work ("12 holds waiting more than 5 days in Branch A").
 4. Staff do the work **in Koha**, not in the game.
 5. The next refresh reflects the change: the harbour clears, lamps come back on, fog lifts.
-6. The team earns **coins** and **town upgrades** (cosmetic only).
+6. The team earns resources from yesterday's real work, builds in its district and holds back the weekly storm together with the other branches (all cosmetic).
 
 ## World mapping
 
@@ -19,7 +19,9 @@
 | Holds waiting on the shelf | Ships in the harbour; rust after N days | `reserves` where `found = 'W'`, `waitingdate` |
 | Overdue items | Dark street lamps | `issues.date_due < NOW()` grouped by branch |
 | Data-quality issues | Fog | Quest packs with read-only SQL (phase 2) |
-| Team achievements | Monuments, parks, festivals | Plugin tables |
+| Holds to pull | Today's task "Pull the holds" | `tmp_holdsqueue` grouped by `holdingbranch` |
+| Items in transit | Vans on the road | `branchtransfers` not yet arrived |
+| Team achievements | Buildings, rare buildings, story chapters | Plugin tables |
 
 ## Modes
 
@@ -31,7 +33,7 @@
 
 ## Quests
 
-A quest is a small, declarative JSON document:
+Version 0.0.4 has four built-in daily tasks (see below). Quest packs are planned for phase 2. A quest will be a small, declarative JSON document:
 
 ```json
 {
@@ -42,7 +44,7 @@ A quest is a small, declarative JSON document:
   "params": { "days": 5 },
   "goal": { "type": "at_most", "value": 0 },
   "scope": "branch",
-  "reward": { "coins": 30 }
+  "reward": { "sparks": 2 }
 }
 ```
 
@@ -51,27 +53,97 @@ A quest is a small, declarative JSON document:
 
 ## Rewards and motivation — ethical rules
 
-- Coins and upgrades are **cosmetic**. No real-world rewards, money, gift cards or HR consequences.
+- Resources and buildings are **cosmetic**. No real-world rewards, money, gift cards or HR consequences.
 - **No streak punishment.** Missing a day never removes anything.
-- **No dark patterns.** No timers that create pressure, no loss-aversion mechanics, no notifications outside the staff interface.
+- **No dark patterns.** No timers that create pressure, no loss-aversion mechanics, no notifications outside the staff interface. The weekly storm has soft stakes: missing it only means missing a rare building.
 - **Quiet hours.** The town never shows "you are behind" messages; it shows what the team has achieved.
-- **Celebrate teams.** Festivals and monuments are team events.
+- **Celebrate teams.** Buildings, storms and story chapters are team events.
 
-## Team town: coins, decorations and thanks
+## The town game
 
-- **Coins.** Each branch team has a wallet. A quest done on a day credits its coins once (per quest, branch and day). The wallet stores totals only, so purging old data never changes a balance.
-- **Decorations.** Each district has 6 park plots. A team decorates only its own district (the branch the staff member is logged in at) and pays with its own coins: bench with lamp (20), flower bed (30), fountain (60), gazebo (90), statue (120). Removing a decoration is free; coins are not returned.
-- **Thanks.** Any staff member can thank another branch's team once a day per branch (remembered in the browser only). The district shows floating lanterns for the thanks of the last 7 days (at most 12). The server stores only the number of thanks a branch received per day, never who sent them, not even the sender's branch. There is no free text. A branch can receive at most 50 thanks a day.
-- Everything is cosmetic and team-level. The audit trail records what changed in the town, never who changed it.
+Everything below is team-level and cosmetic. Clicking in the game never produces resources: only real work in Koha does.
 
-## Themes
+### Resources
 
-The town is a 3D floating island: one district per branch, rivers with harbours, streets, vans and people, with daylight that follows the local clock. Four styles are available: *Cozy town* (built-in default), *Winter*, *Desert planet* (an original setting, not based on any book or film) and *Neon night*.
+Each branch team has four resources. The names change with the world (in the dunes: radiance, clay, caravan cargo and amber), the rules do not.
 
-- A style is data only (palette, roof shape, trees, carrier: boat, sled or rover, weather). It never changes game rules or what the numbers mean.
-- The library sets the default style in the plugin configuration. Each staff member can pick another style; the choice is kept in their own browser (`localStorage`), not on the server.
+| Resource | Earned from (yesterday, per branch) |
+|---|---|
+| Light | Checkouts, without items returned the same day |
+| Bricks | Returns, without items checked out and back the same day |
+| Cargo | Holds patrons picked up |
+| Sparks | Only from tasks and storms |
+
+- Every morning the team receives yesterday's income, measured against the branch's **own** usual day (the median of the last 28 days): a usual day gives 10, the best day 15. Branches are never compared with each other.
+- A branch with fewer than *k* events of every kind gets a flat minimum (6 light, 6 bricks, 4 cargo), so a small branch cannot be read from its income.
+- Light, bricks and cargo stop at 150 unless the team has a warehouse. The plugin stores totals only.
+
+### Daily tasks
+
+Every day each district gets up to three tasks from its own largest problems, each at least *k*:
+
+| Task | Koha page it opens | Done when |
+|---|---|---|
+| Clear the harbour | `circ/waitingreserves.pl` | Half of the holds waiting too long were picked up |
+| Pull the holds | `circ/view_holdsqueue.pl?branchlimit=<branch>` | The holds queue of the branch is empty |
+| Light the lamps | `circ/overdue.pl?branch=<branch>` | *k* overdue items came back (renewing or changing the due date does not count) |
+| Receive the cargo | `circ/transferstoreceive.pl` | Half of the items in transit arrived |
+
+- The game links into Koha and never shows titles, patrons or staff. Koha's own permissions apply on every page it opens.
+- A task counts only real fixes recorded by Koha. A done task pays 2 sparks, once.
+
+### Buildings
+
+Each district has 6 plots: 3 are open, one more opens with the lamp street (30 light) and one more with every town level. Anyone on the branch team builds in their own district (the branch they are logged in at), paid from the team's resources. Buildings are never taken away.
+
+| Building | Cost | What it does |
+|---|---|---|
+| Workshop | 40 bricks | Once a day: 3 of the largest resource become 1 spark |
+| Warehouse | 50 bricks, 20 cargo | Lifts the 150 limit |
+| Pier | 60 cargo | The harbour storm needs 5% less (at most 20% with several piers) |
+| Bridge to a neighbour | 40 bricks, 40 cargo | The team can give 10 of its largest resource to the next branch |
+| Reading garden | 10 sparks | Reserved for the data-quality "fog" tasks of phase 2 |
+| Lighthouse | 80 light, 5 sparks | Shows two storms ahead and lets the town choose |
+| Town hall | 60 light, 60 bricks, 40 cargo | Shared: built in the busiest district with help from 3 branches (fewer if the library has fewer); raises the town level, which opens a plot for everyone |
+| Fountain, statue, gazebo | — | Rare: only for a storm held back |
+
+### Weekly storm
+
+- Each Monday the storm picks the library's biggest problem relative to its own usual size: holds waiting too long (harbour), overdue items (lamps) or items in transit (transit). If every problem is below *k*, the week is calm.
+- To hold it back, the whole library halves the problem with real fixes during the week. A bar shows each branch's share; a branch with fewer than *k* fixes shows as 0.
+- Teams can also put 10 of their largest resource into the dam. The dam lowers the goal by at most 20%; it never replaces the work.
+- Held back: every branch gets 5 sparks, a rare building and the next chapter of the world's story. Half held back: 2 sparks each. Passed: nothing. **A storm never takes anything away.**
+
+### Seasons and story
+
+A season lasts 12 weeks and keeps the town. Each storm held back opens a short chapter of the world's story (three per world, original texts).
+
+### Days
+
+The game day is the library's real day. The first visit of the day (or the nightly cron job) adds yesterday's income, sets today's tasks and, on Monday, closes last week's storm and starts a new one. There is no button to end a day; the public demo has one so visitors can play a week in a few minutes.
+
+### Thanks
+
+- Any staff member can thank another branch's team once a day per branch. The district shows floating lanterns for the thanks of the last 7 days (at most 12). There is no free text. A branch can receive at most 50 thanks a day.
+- The server keeps the "once a day" rule per Koha session without storing who thanked: see [privacy](06-privacy-and-legal.md#gdpr--staff-data).
+- The audit trail records what changed in the town, never who changed it.
+
+## Worlds
+
+Four worlds tell the same game in different settings. A world is data only (palette, buildings, carriers, names, story); it never changes the rules or what the numbers mean.
+
+| World | Setting |
+|---|---|
+| Town (built-in default) | The library as a town the team builds together |
+| Caravan across the dunes | Oasis libraries on an amber planet, linked by caravans of books |
+| Undersea expedition | Dome stations on the ocean floor; submarines carry the books |
+| Sky islands | Each branch on its own floating island; airships fly between them |
+
+- All worlds, names and texts are original and not based on any book, film or game.
+- Every moving thing reacts to a click and leads somewhere useful: a boat to the holds on the shelf, a van to the transfers, a dark lamp to the overdues, a resident to a hint, birds to the thanks, a building to its upgrade, the town hall to the storm. Figures never stand for real people.
+- The library sets the default world in the plugin configuration. Each staff member can pick another world; the choice is kept in their own browser (`localStorage`), not on the server. The 0.0.3 styles map to worlds: Cozy town, Winter and Neon night become Town; Desert planet becomes Caravan across the dunes.
 - The town can be shown full screen (Esc leaves full screen).
-- Small counts stay hidden in every style: a district with fewer than *k* events shows mist instead of buildings coming to life, boats stand for groups of 5 holds, and dark lamps never reveal a count below *k*.
+- Small counts stay hidden in every world: a district with fewer than *k* events shows mist, boats stand for groups of 5 holds, progress moves in quarters and dark lamps never reveal a count below *k*.
 
 ## Accessibility
 

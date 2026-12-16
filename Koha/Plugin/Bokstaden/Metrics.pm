@@ -115,4 +115,149 @@ sub overdues {
     return {map { $_->{branchcode} => 0 + $_->{n} } grep { defined $_->{branchcode} } @{$rows}};
 }
 
+=head2 holds_to_pull
+
+Holds the holds queue asks each branch to pull from its shelves.
+Returns C<{ $branch =E<gt> n }>.
+
+=cut
+
+sub holds_to_pull {
+    my ($self) = @_;
+    return $self->_per_branch(
+        q{SELECT holdingbranch AS branchcode, COUNT(*) AS n
+            FROM tmp_holdsqueue
+           GROUP BY holdingbranch}
+    );
+}
+
+=head2 in_transit
+
+Items sent to each branch and not yet received.
+Returns C<{ $branch =E<gt> n }>.
+
+=cut
+
+sub in_transit {
+    my ($self) = @_;
+    return $self->_per_branch(
+        q{SELECT tobranch AS branchcode, COUNT(*) AS n
+            FROM branchtransfers
+           WHERE datesent IS NOT NULL AND datearrived IS NULL AND datecancelled IS NULL
+           GROUP BY tobranch}
+    );
+}
+
+=head2 fixes( from =E<gt> $from, to =E<gt> $to, waited_days =E<gt> $n )
+
+Real fixes per branch in C<[from, to)>, the only things that move tasks and
+storms forward:
+
+=over
+
+=item C<waiting>: holds a patron picked up after waiting at least C<$n> days
+(a cancelled hold does not count);
+
+=item C<overdue>: overdue items that came back (a changed due date does not count);
+
+=item C<transfers>: transfers received.
+
+=back
+
+Returns C<{ $branch =E<gt> { waiting, overdue, transfers } }>.
+
+=cut
+
+sub fixes {
+    my ($self, %args) = @_;
+
+    my @range = @args{qw(from to)};
+    my %result;
+    my %sql = (
+        waiting => [
+            q{SELECT branchcode, COUNT(*) AS n
+                FROM old_reserves
+               WHERE found = 'F' AND timestamp >= ? AND timestamp < ?
+                 AND waitingdate IS NOT NULL AND DATEDIFF(timestamp, waitingdate) >= ?
+               GROUP BY branchcode}, @range, $args{waited_days},
+        ],
+        overdue => [
+            q{SELECT branchcode, COUNT(*) AS n
+                FROM old_issues
+               WHERE returndate >= ? AND returndate < ? AND date_due < returndate
+               GROUP BY branchcode}, @range,
+        ],
+        transfers => [
+            q{SELECT tobranch AS branchcode, COUNT(*) AS n
+                FROM branchtransfers
+               WHERE datearrived >= ? AND datearrived < ?
+               GROUP BY tobranch}, @range,
+        ],
+    );
+    for my $page (sort keys %sql) {
+        my ($query, @bind) = @{$sql{$page}};
+        my $counts = $self->_per_branch($query, @bind);
+        $result{$_}{$page} = $counts->{$_} for keys %{$counts};
+    }
+    return \%result;
+}
+
+=head2 earnings( from =E<gt> $from, to =E<gt> $to )
+
+What a branch's day earns, per branch in C<[from, to)>:
+
+=over
+
+=item C<light>: checkouts (renewals are not checkouts; an item checked out and back in the same day does not count);
+
+=item C<bricks>: check-ins (again without same-day out-and-back);
+
+=item C<cargo>: holds patrons picked up.
+
+=back
+
+Returns C<{ $branch =E<gt> { light, bricks, cargo } }>.
+
+=cut
+
+sub earnings {
+    my ($self, %args) = @_;
+
+    my @range = @args{qw(from to)};
+    my %result;
+    my %sql = (
+        light => q{SELECT s.branch AS branchcode, COUNT(*) AS n
+                     FROM statistics s
+                    WHERE s.type = 'issue' AND s.datetime >= ? AND s.datetime < ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM statistics r
+                           WHERE r.type = 'return' AND r.itemnumber = s.itemnumber
+                             AND r.datetime >= s.datetime AND DATE(r.datetime) = DATE(s.datetime))
+                    GROUP BY s.branch},
+        bricks => q{SELECT s.branch AS branchcode, COUNT(*) AS n
+                      FROM statistics s
+                     WHERE s.type = 'return' AND s.datetime >= ? AND s.datetime < ?
+                       AND NOT EXISTS (
+                           SELECT 1 FROM statistics i
+                            WHERE i.type = 'issue' AND i.itemnumber = s.itemnumber
+                              AND i.datetime <= s.datetime AND DATE(i.datetime) = DATE(s.datetime))
+                     GROUP BY s.branch},
+        cargo => q{SELECT branchcode, COUNT(*) AS n
+                     FROM old_reserves
+                    WHERE found = 'F' AND timestamp >= ? AND timestamp < ?
+                    GROUP BY branchcode},
+    );
+    for my $resource (sort keys %sql) {
+        my $counts = $self->_per_branch($sql{$resource}, @range);
+        $result{$_}{$resource} = $counts->{$_} for keys %{$counts};
+    }
+    return \%result;
+}
+
+sub _per_branch {
+    my ($self, $sql, @bind) = @_;
+    my $rows = $self->{dbh}->selectall_arrayref($sql, {Slice => {}}, @bind);
+    return {map { $_->{branchcode} => 0 + $_->{n} } grep { defined $_->{branchcode} } @{$rows}};
+}
+
 1;

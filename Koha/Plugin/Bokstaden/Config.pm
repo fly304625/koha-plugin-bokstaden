@@ -28,7 +28,10 @@ my %SPEC = (
 );
 
 # key => [ default, allowed... ]; a setting that is one of a fixed list of words.
-my %CHOICES = (default_theme => [qw(cozy cozy winter desert neon)],);
+my %CHOICES = (default_theme => [qw(city city dunes deep sky)],);
+
+# Values of earlier versions that still mean something: the 0.0.3 styles became worlds.
+my %RENAMED = (default_theme => {cozy => 'city', winter => 'city', neon => 'city', desert => 'dunes'});
 
 # Personal mode is switched on through its own attested flow (phase 2),
 # never through the generic form.
@@ -74,6 +77,7 @@ sub new {
     }
     for my $key (keys %CHOICES) {
         my $value = $stored->{$key};
+        $value = $RENAMED{$key}{$value} // $value if defined $value && $RENAMED{$key};
         $values{$key} = _valid($key, $value) ? $value : $CHOICES{$key}[0];
     }
 

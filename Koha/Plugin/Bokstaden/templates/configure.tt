@@ -4,10 +4,10 @@
 %]
 [% BLOCK theme_name %]
     [%~ SWITCH t ~%]
-        [%~ CASE 'cozy' %]Cozy town / Mysig stad
-        [%~ CASE 'winter' %]Winter / Vinter
-        [%~ CASE 'desert' %]Desert planet / Ökenplanet
-        [%~ CASE 'neon' %]Neon night / Neonnatt
+        [%~ CASE 'city' %]Town / Staden
+        [%~ CASE 'dunes' %]Caravan across the dunes / Karavanen över dynerna
+        [%~ CASE 'deep' %]Undersea expedition / Undervattensexpeditionen
+        [%~ CASE 'sky' %]Sky islands / Himmelsöarna
     [%~ END ~%]
 [% END %]
 [% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Bokstaden: configuration" %]
@@ -42,7 +42,7 @@
         <fieldset class="rows">
             <ol>
                 <li>
-                    <label for="default_theme">Default town style / Standardstil för staden:</label>
+                    <label for="default_theme">Default world / Standardvärld:</label>
                     <select id="default_theme" name="default_theme">
                         [% FOREACH theme IN themes %]
                             [% IF theme == config.default_theme %]
@@ -52,7 +52,7 @@
                             [% END %]
                         [% END %]
                     </select>
-                    <div class="hint">Each staff member can pick another style in their own browser. / Varje anställd kan välja en annan stil i sin egen webbläsare.</div>
+                    <div class="hint">Each staff member can pick another world in their own browser; the rules are the same in every world. / Varje anställd kan välja en annan värld i sin egen webbläsare; reglerna är desamma i alla världar.</div>
                 </li>
                 <li>
                     <label for="k_threshold">Hide counts below / Dölj antal under:</label>

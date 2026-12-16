@@ -1,88 +1,74 @@
 // SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, buildDecor, ChangeRefused, fetchWorld, removeDecor, sendThanks } from '../src/api';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, HttpClient } from '../src/api';
+import { Refused, type Action } from '../src/client';
 import { apiWorld } from './fixtures';
+
+const base = '/api/v1/contrib/bokstaden';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('fetchWorld', () => {
+beforeEach(() => {
+  document.head.replaceChildren();
+  const meta = document.createElement('meta');
+  meta.name = 'csrf-token';
+  meta.content = 'token-123';
+  document.head.append(meta);
+});
+
+describe('HttpClient.load', () => {
   it('calls the same-origin endpoint with the session cookie', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(apiWorld()), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    const world = await fetchWorld('/api/v1/contrib/bokstaden');
-    expect(world.districts).toHaveLength(1);
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/contrib/bokstaden/world',
-      expect.objectContaining({ credentials: 'same-origin' }),
-    );
+    const state = await new HttpClient(base).load();
+    expect(state.branches).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledWith(`${base}/world`, expect.objectContaining({ credentials: 'same-origin' }));
   });
 
   it('throws ApiError on HTTP errors', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 403 })));
-    await expect(fetchWorld('/api/v1/contrib/bokstaden')).rejects.toBeInstanceOf(ApiError);
+    await expect(new HttpClient(base).load()).rejects.toBeInstanceOf(ApiError);
   });
 
-  it('refuses absolute URLs', async () => {
-    await expect(fetchWorld('https://evil.example')).rejects.toThrow('same-origin');
+  it('refuses absolute URLs', () => {
+    expect(() => new HttpClient('https://evil.example')).toThrow('same-origin');
   });
 });
 
-describe('changes', () => {
-  const base = '/api/v1/contrib/bokstaden';
-
-  it('sends the CSRF token and JSON body', async () => {
-    document.head.replaceChildren();
-    const meta = document.createElement('meta');
-    meta.name = 'csrf-token';
-    meta.content = 'tok123';
-    document.head.append(meta);
-    const fetchMock = vi.fn().mockResolvedValue(new Response('{"coins":10}', { status: 201 }));
+describe('HttpClient.act', () => {
+  it.each<[Action, string, unknown]>([
+    [{ type: 'build', slot: 2, item: 'workshop' }, '/build', { slot: 2, item: 'workshop' }],
+    [{ type: 'contribute', branch: 'MPL', slot: 5 }, '/contribute', { branch: 'MPL', slot: 5 }],
+    [{ type: 'lampStreet' }, '/lamp-street', undefined],
+    [{ type: 'convert' }, '/convert', undefined],
+    [{ type: 'gift' }, '/gift', undefined],
+    [{ type: 'dam' }, '/dam', undefined],
+    [{ type: 'chooseStorm', kind: 'lamps' }, '/storm', { kind: 'lamps' }],
+    [{ type: 'thank', to: 'MPL' }, '/thanks', { to: 'MPL' }],
+  ])('%o posts to %s with the CSRF token', async (action, path, body) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 201 }));
     vi.stubGlobal('fetch', fetchMock);
-
-    await buildDecor(base, 2, 'bench');
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${base}/decor`,
-      expect.objectContaining({
-        method: 'POST',
-        credentials: 'same-origin',
-        body: '{"slot":2,"item":"bench"}',
-        headers: expect.objectContaining({ 'CSRF-TOKEN': 'tok123', 'Content-Type': 'application/json' }) as unknown,
-      }),
-    );
+    await new HttpClient(base).act(action);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${base}${path}`);
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>)['CSRF-TOKEN']).toBe('token-123');
+    expect(init.body === undefined ? undefined : JSON.parse(init.body as string)).toEqual(body);
   });
 
-  it('removes and thanks', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response('{}', { status: 201 }));
-    vi.stubGlobal('fetch', fetchMock);
-    await removeDecor(base, 3);
-    await sendThanks(base, 'MPL');
-    const calls = fetchMock.mock.calls as [string, RequestInit][];
-    expect(calls.map(([url, init]) => [url, init.method])).toEqual([
-      [`${base}/decor/3`, 'DELETE'],
-      [`${base}/thanks`, 'POST'],
-    ]);
+  it('turns a refusal into its reason', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"resources"}', { status: 409 })));
+    await expect(new HttpClient(base).act({ type: 'dam' })).rejects.toMatchObject({ reason: 'resources' });
   });
 
-  it('reports the reason of a refusal', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"coins"}', { status: 409 })));
-    const error: unknown = await buildDecor(base, 0, 'statue').catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ChangeRefused);
-    expect((error as ChangeRefused).reason).toBe('coins');
-    expect((error as ChangeRefused).status).toBe(409);
-
+  it('gives a generic reason when the server says nothing useful', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 500 })));
-    const plain: unknown = await sendThanks(base, 'X').catch((e: unknown) => e);
-    expect((plain as ChangeRefused).reason).toBe('');
-  });
-
-  it('refuses absolute URLs', async () => {
-    await expect(sendThanks('https://evil.example', 'X')).rejects.toThrow('same-origin');
+    const error = await new HttpClient(base).act({ type: 'dam' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Refused);
+    expect((error as Refused).reason).toBe('change');
   });
 });

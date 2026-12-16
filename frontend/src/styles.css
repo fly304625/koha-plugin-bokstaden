@@ -2,6 +2,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 .bokstaden {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   --bk-glass: rgba(16, 20, 34, 0.66);
   --bk-glass-hover: rgba(255, 255, 255, 0.1);
   --bk-line: rgba(255, 255, 255, 0.16);
@@ -38,7 +44,7 @@
 
 .bokstaden-stage[hidden],
 .bokstaden-text[hidden],
-.bokstaden-hud[hidden] {
+.game-hud[hidden] {
   display: none;
 }
 
@@ -57,110 +63,6 @@
   /* Own stacking context: the label renderer sets z-index per label by depth. */
   z-index: 1;
   pointer-events: none;
-}
-
-.bokstaden-hud {
-  position: absolute;
-  z-index: 2;
-  background: var(--bk-glass);
-  backdrop-filter: blur(14px) saturate(1.3);
-  border: 1px solid var(--bk-line);
-  border-radius: 1rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
-}
-
-.bokstaden-status {
-  left: 1rem;
-  top: 1rem;
-  padding: 0.6rem 1rem;
-  display: flex;
-  flex-direction: column;
-}
-
-.bokstaden-status strong {
-  font-size: 1.1rem;
-}
-
-.bokstaden-muted {
-  color: var(--bk-muted);
-  font-size: 0.75rem;
-}
-
-.bokstaden-toolbar {
-  right: 1rem;
-  top: 1rem;
-  padding: 0.4rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  align-items: center;
-  justify-content: flex-end;
-  max-width: calc(100% - 2rem);
-}
-
-.bokstaden-time {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0.4rem;
-  font-weight: normal;
-}
-
-.bokstaden-time input {
-  width: 7rem;
-  accent-color: var(--bk-accent);
-}
-
-.bokstaden-clock {
-  min-width: 2.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.bokstaden-themes {
-  right: 1rem;
-  bottom: 1rem;
-  padding: 0.4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.bokstaden-corner {
-  left: 1rem;
-  bottom: 1rem;
-  padding: 0.4rem;
-  display: flex;
-  gap: 0.25rem;
-}
-
-.bokstaden-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 0.75rem;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.bokstaden-chip:hover {
-  background: var(--bk-glass-hover);
-}
-
-.bokstaden-chip[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: var(--bk-line);
-}
-
-.bokstaden-swatch {
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
 .bokstaden-stage :focus-visible {
@@ -210,221 +112,511 @@
 
 /* ------------------------------------------------------------------ panels */
 
-.bokstaden-panel {
-  right: 1rem;
-  top: 5rem;
-  bottom: 1rem;
+/* ------------------------------------------------------------------ game */
+
+.game-stage {
+  --g: rgba(16, 20, 34, 0.72);
+  --line: rgba(255, 255, 255, 0.16);
+  --accent: #ffd27a;
+  position: relative;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.game-hud {
+  position: absolute;
   z-index: 3;
-  width: 21rem;
-  padding: 1.1rem;
-  overflow: auto;
+  background: var(--g);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+.game-hud[hidden],
+.game-bubble[hidden],
+.game-modal[hidden] {
+  display: none;
 }
 
-.bokstaden-panel h2,
-.bokstaden-legend h2 {
+.game-top {
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.1rem;
+  padding: 0.5rem 0.8rem;
+}
+.game-when,
+.game-who,
+.game-hourbox {
+  display: flex;
+  flex-direction: column;
+}
+.game-when span,
+.game-who span,
+.game-hourbox > span {
+  color: #c3cadb;
+  font-size: 0.75rem;
+}
+.game-res {
+  display: flex;
+  gap: 0.4rem;
   margin: 0;
-  font-size: 1.4rem;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+}
+.game-res li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.game-res-name {
+  color: #c3cadb;
+  font-size: 0.75rem;
+}
+.game-icon {
+  font-size: 1rem;
+}
+.res-light .game-icon {
+  color: #ffd27a;
+}
+.res-bricks .game-icon {
+  color: #e88a5b;
+}
+.res-cargo .game-icon {
+  color: #7fd0ff;
+}
+.res-sparks .game-icon {
+  color: #e3a6ff;
+}
+.game-hours {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+.game-hours i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.game-hours i.on {
+  background: #3ccf91;
+}
+
+.game-btn {
+  font: inherit;
   color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  text-align: left;
 }
-
-.bokstaden-panel h3 {
-  margin: 0.25rem 0 0.5rem;
-  font-size: 0.85rem;
-  color: var(--bk-muted);
+.game-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
 }
-
-.bokstaden-kicker {
-  color: var(--bk-muted);
+.game-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.game-btn:focus-visible,
+.game-world:focus-visible,
+.game-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.game-primary {
+  background: #ffd27a;
+  color: #1d2230;
+  border-color: #ffd27a;
+  font-weight: 600;
+}
+.game-primary:hover:not(:disabled) {
+  background: #ffe2a6;
+}
+.game-small-btn {
+  padding: 0.2rem 0.55rem;
   font-size: 0.8rem;
 }
 
-.bokstaden-close {
-  position: absolute;
-  right: 0.6rem;
-  top: 0.6rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: transparent;
-  color: inherit;
-  font-size: 1.25rem;
-  cursor: pointer;
+.game-left {
+  top: 5.6rem;
+  left: 0.75rem;
+  width: min(21rem, 42vw);
+  max-height: calc(100% - 7rem);
+  overflow: auto;
+  padding: 0.8rem 0.9rem;
 }
-
-.bokstaden-close:hover {
-  background: var(--bk-glass-hover);
+.game-left h2,
+.game-card h2,
+.game-sheet h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
 }
-
-.bokstaden-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.9rem 0;
+.game-muted {
+  color: #c3cadb;
 }
-
-.bokstaden-tile {
-  padding: 0.6rem;
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.07);
+.game-small {
+  font-size: 0.78rem;
 }
-
-.bokstaden-tile b {
-  display: block;
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.game-storm {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.7rem;
 }
-
-.bokstaden-tile b.bokstaden-tile__few {
-  font-size: 0.95rem;
-  line-height: 1.6;
+.game-storm p {
+  margin: 0.3rem 0;
 }
-
-.bokstaden-tile span {
-  color: var(--bk-muted);
-  font-size: 0.75rem;
-}
-
-.bokstaden-q {
-  margin-bottom: 0.5rem;
-  padding: 0.75rem;
-  border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.bokstaden-q__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  align-items: baseline;
-  margin-bottom: 0.5rem;
-}
-
-.bokstaden-badge {
-  padding: 0.1rem 0.5rem;
+.game-bar {
+  height: 0.8rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin: 0.5rem 0 0.2rem;
+}
+.game-bar-fill {
+  display: flex;
+  height: 100%;
+  background: #ffd27a;
+  transition: width 0.6s;
+}
+.game-bar-fill .seg {
+  height: 100%;
+}
+.seg-0 {
+  background: #ffd27a;
+}
+.seg-1 {
+  background: #3ccf91;
+}
+.seg-2 {
+  background: #7fd0ff;
+}
+.seg-3 {
+  background: #e3a6ff;
+}
+.seg-4 {
+  background: #ff9a7a;
+}
+.game-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin: 0.3rem 0;
+  padding: 0;
+  list-style: none;
   font-size: 0.75rem;
-  white-space: nowrap;
+  color: #c3cadb;
+}
+.game-legend i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  margin-right: 0.25rem;
+}
+.game-days {
+  font-size: 0.78rem;
+  color: #c3cadb;
+}
+.game-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.game-choice {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+.game-task {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.game-task > span:nth-child(2) {
+  flex: 1;
+}
+.game-task.done {
+  color: #3ccf91;
+}
+.game-check {
+  min-width: 2.2rem;
+  font-weight: 700;
+  color: #ffd27a;
+}
+.game-task.done .game-check {
+  color: #3ccf91;
 }
 
-.bokstaden-q--done .bokstaden-badge {
-  background: rgba(60, 207, 145, 0.25);
+.game-card {
+  top: 5.6rem;
+  right: 0.75rem;
+  width: min(22rem, 44vw);
+  max-height: calc(100% - 9rem);
+  overflow: auto;
+  padding: 0.8rem 0.9rem;
+  animation: slide 0.25s ease-out;
 }
-
-.bokstaden-bar {
-  height: 0.5rem;
+.game-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem;
+}
+.game-card > .game-btn {
+  margin-top: 0.4rem;
+}
+.game-x {
+  font: inherit;
+  font-size: 1.2rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.game-list {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.game-build {
+  display: grid;
+  gap: 0.45rem;
+}
+.game-build-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.6rem;
+  padding: 0.45rem;
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+.game-build-row span {
+  grid-column: 1;
+}
+.game-build-row .game-btn {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+.game-paid {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.game-meter {
+  display: block;
+  height: 0.4rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
-
-.bokstaden-bar i {
+.game-meter i {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ffb347, var(--bk-accent));
-  transition: width 0.6s;
+  background: #3ccf91;
 }
 
-.bokstaden-q--done .bokstaden-bar i {
-  background: linear-gradient(90deg, var(--bk-done), #8ff0c2);
-}
-
-.bokstaden-legend {
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(36rem, calc(100% - 2rem));
-  padding: 1.2rem 1.4rem;
-}
-
-.bokstaden-legend ul {
-  margin: 0.75rem 0 0;
-  padding-left: 1.1rem;
-}
-
-.bokstaden-legend li {
-  margin-bottom: 0.4rem;
-}
-
-/* ------------------------------------------------------------------ team: coins, decorations, thanks */
-
-.bokstaden-team {
-  margin-top: 1rem;
-  padding: 0.75rem;
+.game-bubble {
+  position: absolute;
+  z-index: 4;
+  max-width: 17rem;
+  transform: translate(-50%, calc(-100% - 18px));
+  padding: 0.5rem 0.75rem;
   border-radius: 0.9rem;
-  background: rgba(255, 210, 122, 0.1);
-  border: 1px solid rgba(255, 210, 122, 0.25);
+  background: #fffaf0;
+  color: #1d2230;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.game-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  border: 8px solid transparent;
+  border-top-color: #fffaf0;
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+.game-bubble.pop {
+  animation: pop 0.3s ease-out;
 }
 
-.bokstaden-team h3,
-.bokstaden-team h4 {
-  margin: 0 0 0.4rem;
+.game-toasts {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 4.2rem;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.4rem;
+  width: min(36rem, 90vw);
+  pointer-events: none;
+}
+.game-toast {
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(16, 20, 34, 0.9);
+  border: 1px solid var(--line);
+  text-align: center;
+  animation: rise 0.3s ease-out;
 }
 
-.bokstaden-team p {
-  margin: 0.2rem 0;
+.game-worlds {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.35rem;
 }
-
-.bokstaden-team__coins {
+.game-tools {
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.35rem;
+}
+.game-world {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.game-world i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+.game-world[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.18);
   font-weight: 600;
 }
 
-.bokstaden-decor {
-  margin: 0.5rem 0;
-  padding: 0;
-  list-style: none;
+.game-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 8, 16, 0.55);
+}
+.game-sheet {
+  width: min(34rem, 92vw);
+  max-height: 86%;
+  overflow: auto;
+  padding: 1.2rem 1.3rem;
+  border-radius: 1rem;
+  background: #fbf8f2;
+  color: #1d2230;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+.game-sheet .game-muted {
+  color: #5b6275;
+}
+.game-sheet .game-btn:not(.game-primary) {
+  background: #eef0f4;
+  border-color: #d5d9e2;
+}
+.game-intro li {
+  margin: 0.35rem 0;
+}
+.game-chapter {
+  font-style: italic;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #e0884a;
+  background: #f3ebdd;
+}
+.koha {
+  border: 1px solid #d5d9e2;
+  border-radius: 0.6rem;
+  padding: 0.8rem;
+  background: #fff;
+}
+.koha-top {
+  padding: 0.35rem 0.6rem;
+  margin: -0.8rem -0.8rem 0.6rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: #408540;
+  color: #fff;
+}
+.koha-path {
+  display: inline-block;
+  font-size: 0.78rem;
+  background: #eef0f4;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.3rem;
+}
+.game-result {
+  font-weight: 600;
+  color: #2a7a4b;
+  min-height: 1.2em;
 }
 
-.bokstaden-decor li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  padding: 0.25rem 0;
+@keyframes pop {
+  from {
+    transform: translate(-50%, calc(-100% - 6px)) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
 }
 
-.bokstaden-chip--small {
-  min-height: 2rem;
-  padding: 0.2rem 0.6rem;
-  border-color: var(--bk-line, #cbd5e0);
-  white-space: normal;
+@media (prefers-reduced-motion: reduce) {
+  .game-card,
+  .game-toast,
+  .game-bubble.pop {
+    animation: none;
+  }
 }
 
-.bokstaden-build-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.bokstaden-build-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.8rem;
-}
-
-.bokstaden-build-form select {
-  min-height: 2.25rem;
-  border-radius: 0.5rem;
-  max-width: 100%;
-}
-
-.bokstaden-build,
-.bokstaden-thank {
-  margin-top: 0.5rem;
-  border-color: var(--bk-line, #cbd5e0);
-  background: rgba(255, 210, 122, 0.22);
-}
-
-.bokstaden-build:disabled,
-.bokstaden-thank:disabled {
-  cursor: default;
-  opacity: 0.6;
+@media (max-width: 760px) {
+  .game-left {
+    top: auto;
+    bottom: 3.6rem;
+    width: auto;
+    right: 0.75rem;
+    max-height: 34%;
+  }
+  .game-card {
+    top: auto;
+    bottom: 3.6rem;
+    width: auto;
+    left: 0.75rem;
+  }
 }
 
 /* ------------------------------------------------------------------ text view */
@@ -435,10 +627,8 @@
   gap: 1rem;
 }
 
-.bokstaden-back,
-.bokstaden-updated {
+.bokstaden-text > header {
   grid-column: 1 / -1;
-  justify-self: start;
 }
 
 .bokstaden-district {
@@ -457,56 +647,4 @@
   margin: 0;
   text-align: end;
   font-variant-numeric: tabular-nums;
-}
-
-.bokstaden-quests {
-  list-style: none;
-  padding: 0;
-}
-
-/* Status is also given as text, never by colour alone. */
-.bokstaden-quest--done .bokstaden-quest__title {
-  color: #276749;
-}
-
-.bokstaden-quest--open .bokstaden-quest__title {
-  color: #744210;
-}
-
-.bokstaden-quest progress {
-  display: block;
-  width: 100%;
-  accent-color: #2f855a;
-}
-
-/* ------------------------------------------------------------------ small screens */
-
-@media (max-width: 760px) {
-  .bokstaden-panel {
-    left: 1rem;
-    right: 1rem;
-    top: auto;
-    bottom: 4.5rem;
-    width: auto;
-    max-height: 55%;
-  }
-
-  .bokstaden-themes {
-    flex-direction: row;
-    flex-wrap: wrap;
-    left: 1rem;
-    right: auto;
-    bottom: 4.5rem;
-  }
-
-  .bokstaden-status {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bokstaden * {
-    animation: none !important;
-    transition: none !important;
-  }
 }

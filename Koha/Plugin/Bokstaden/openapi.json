@@ -10,6 +10,11 @@
       "produces": [
         "application/json"
       ],
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      },
       "responses": {
         "200": {
           "description": "The town",
@@ -21,9 +26,14 @@
               "generated_at",
               "mode",
               "k",
-              "districts",
+              "holds_days",
+              "season",
+              "day",
+              "storm",
+              "last_storm",
               "catalog",
               "slots",
+              "districts",
               "you"
             ],
             "properties": {
@@ -42,6 +52,189 @@
               "k": {
                 "type": "integer"
               },
+              "holds_days": {
+                "type": "integer"
+              },
+              "season": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "week",
+                  "weeks",
+                  "city_level",
+                  "wins"
+                ],
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "week": {
+                    "type": "integer"
+                  },
+                  "weeks": {
+                    "type": "integer"
+                  },
+                  "city_level": {
+                    "type": "integer"
+                  },
+                  "wins": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "day": {
+                "type": "integer"
+              },
+              "storm": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "progress",
+                  "dam",
+                  "shares",
+                  "choice"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "progress": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "dam": {
+                    "type": "integer"
+                  },
+                  "shares": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "choice": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "harbour",
+                        "lamps",
+                        "transit"
+                      ]
+                    }
+                  }
+                }
+              },
+              "last_storm": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "week",
+                  "kind",
+                  "outcome",
+                  "progress",
+                  "reward",
+                  "chapter"
+                ],
+                "properties": {
+                  "week": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "harbour",
+                      "lamps",
+                      "transit"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "won",
+                      "partial",
+                      "passed"
+                    ]
+                  },
+                  "progress": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "reward": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "chapter": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "catalog": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "kind",
+                    "cost"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "",
+                        "shared",
+                        "rare"
+                      ]
+                    },
+                    "cost": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "light",
+                        "bricks",
+                        "cargo",
+                        "sparks"
+                      ],
+                      "properties": {
+                        "light": {
+                          "type": "integer"
+                        },
+                        "bricks": {
+                          "type": "integer"
+                        },
+                        "cargo": {
+                          "type": "integer"
+                        },
+                        "sparks": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "slots": {
+                "type": "integer"
+              },
               "districts": {
                 "type": "array",
                 "items": {
@@ -53,12 +246,20 @@
                     "activity",
                     "holds",
                     "overdues",
+                    "pending",
+                    "transit",
                     "light",
                     "rust",
-                    "quests",
-                    "coins",
-                    "decor",
-                    "thanks"
+                    "thanks",
+                    "stock",
+                    "cap",
+                    "lamp_street",
+                    "workshop",
+                    "bridge",
+                    "plots",
+                    "tasks",
+                    "income",
+                    "neighbour"
                   ],
                   "properties": {
                     "code": {
@@ -205,6 +406,42 @@
                         "value"
                       ]
                     },
+                    "pending": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "below": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    "transit": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "below": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ]
+                    },
                     "light": {
                       "type": "number",
                       "minimum": 0,
@@ -215,93 +452,169 @@
                       "minimum": 0,
                       "maximum": 1
                     },
-                    "quests": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                          "id",
-                          "status",
-                          "progress",
-                          "reward"
-                        ],
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": [
-                              "done",
-                              "open"
-                            ]
-                          },
-                          "progress": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 1
-                          },
-                          "reward": {
-                            "type": "object",
-                            "properties": {
-                              "coins": {
-                                "type": "integer"
-                              }
-                            }
-                          }
+                    "thanks": {
+                      "type": "integer"
+                    },
+                    "stock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "light",
+                        "bricks",
+                        "cargo",
+                        "sparks"
+                      ],
+                      "properties": {
+                        "light": {
+                          "type": "integer"
+                        },
+                        "bricks": {
+                          "type": "integer"
+                        },
+                        "cargo": {
+                          "type": "integer"
+                        },
+                        "sparks": {
+                          "type": "integer"
                         }
                       }
                     },
-                    "coins": {
+                    "cap": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "lamp_street": {
                       "type": "integer"
                     },
-                    "decor": {
+                    "workshop": {
+                      "type": "integer"
+                    },
+                    "bridge": {
+                      "type": "integer"
+                    },
+                    "plots": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": [
                           "slot",
-                          "item"
+                          "state"
                         ],
                         "properties": {
                           "slot": {
                             "type": "integer"
                           },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "locked",
+                              "empty",
+                              "site",
+                              "built"
+                            ]
+                          },
                           "item": {
                             "type": "string"
+                          },
+                          "paid": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "light",
+                              "bricks",
+                              "cargo",
+                              "sparks"
+                            ],
+                            "properties": {
+                              "light": {
+                                "type": "integer"
+                              },
+                              "bricks": {
+                                "type": "integer"
+                              },
+                              "cargo": {
+                                "type": "integer"
+                              },
+                              "sparks": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "helpers": {
+                            "type": "integer"
                           }
                         }
                       }
                     },
-                    "thanks": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              },
-              "catalog": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "id",
-                    "cost"
-                  ],
-                  "properties": {
-                    "id": {
-                      "type": "string"
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "page",
+                          "done",
+                          "progress"
+                        ],
+                        "properties": {
+                          "page": {
+                            "type": "string",
+                            "enum": [
+                              "waiting",
+                              "pending",
+                              "overdue",
+                              "transfers"
+                            ]
+                          },
+                          "done": {
+                            "type": "integer"
+                          },
+                          "progress": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        }
+                      }
                     },
-                    "cost": {
-                      "type": "integer"
+                    "income": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": false,
+                      "required": [
+                        "light",
+                        "bricks",
+                        "cargo",
+                        "small"
+                      ],
+                      "properties": {
+                        "light": {
+                          "type": "integer"
+                        },
+                        "bricks": {
+                          "type": "integer"
+                        },
+                        "cargo": {
+                          "type": "integer"
+                        },
+                        "small": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "neighbour": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 }
-              },
-              "slots": {
-                "type": "integer"
               },
               "you": {
                 "type": "object",
@@ -336,7 +649,7 @@
           }
         },
         "403": {
-          "description": "Access forbidden",
+          "description": "Access forbidden or CSRF token missing",
           "schema": {
             "type": "object",
             "properties": {
@@ -363,22 +676,17 @@
             ]
           }
         }
-      },
-      "x-koha-authorization": {
-        "permissions": {
-          "catalogue": "1"
-        }
       }
     }
   },
-  "/decor": {
+  "/build": {
     "post": {
-      "x-mojo-to": "Bokstaden::Controller::Town#build_decor",
-      "operationId": "bokstadenBuildDecor",
+      "x-mojo-to": "Bokstaden::Controller::Game#build",
+      "operationId": "bokstadenBuild",
       "tags": [
         "bokstaden"
       ],
-      "summary": "Build a decoration in the district of the branch you are logged in at, paid with team coins",
+      "summary": "Start a building on a free plot of your branch's district",
       "parameters": [
         {
           "name": "body",
@@ -412,21 +720,13 @@
       ],
       "responses": {
         "201": {
-          "description": "Built",
+          "description": "Done",
           "schema": {
-            "type": "object",
-            "required": [
-              "coins"
-            ],
-            "properties": {
-              "coins": {
-                "type": "integer"
-              }
-            }
+            "type": "object"
           }
         },
         "400": {
-          "description": "Unknown item or plot",
+          "description": "Unknown item, plot or branch",
           "schema": {
             "type": "object",
             "properties": {
@@ -440,7 +740,7 @@
           }
         },
         "409": {
-          "description": "Plot taken or not enough coins",
+          "description": "Not possible now: taken, not enough resources or already used",
           "schema": {
             "type": "object",
             "properties": {
@@ -468,7 +768,7 @@
           }
         },
         "403": {
-          "description": "Access forbidden",
+          "description": "Access forbidden or CSRF token missing",
           "schema": {
             "type": "object",
             "properties": {
@@ -503,32 +803,68 @@
       }
     }
   },
-  "/decor/{slot}": {
-    "delete": {
-      "x-mojo-to": "Bokstaden::Controller::Town#remove_decor",
-      "operationId": "bokstadenRemoveDecor",
+  "/contribute": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#contribute",
+      "operationId": "bokstadenContribute",
       "tags": [
         "bokstaden"
       ],
-      "summary": "Clear a plot in the district of the branch you are logged in at (no refund)",
+      "summary": "Put your team's resources into your own building site or a shared one",
       "parameters": [
         {
-          "name": "slot",
-          "in": "path",
+          "name": "body",
+          "in": "body",
           "required": true,
-          "type": "integer",
-          "minimum": 0
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "branch",
+              "slot"
+            ],
+            "properties": {
+              "branch": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "slot": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         }
+      ],
+      "consumes": [
+        "application/json"
       ],
       "produces": [
         "application/json"
       ],
       "responses": {
-        "204": {
-          "description": "Removed"
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
         },
-        "404": {
-          "description": "Nothing on this plot",
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
           "schema": {
             "type": "object",
             "properties": {
@@ -556,7 +892,514 @@
           }
         },
         "403": {
-          "description": "Access forbidden",
+          "description": "Access forbidden or CSRF token missing",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/lamp-street": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#lamp_street",
+      "operationId": "bokstadenLampStreet",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Lay the lamp street of your district (one more plot)",
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden or CSRF token missing",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/convert": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#convert",
+      "operationId": "bokstadenConvert",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Workshop: turn three of the largest resource into a spark, once a day",
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden or CSRF token missing",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/gift": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#gift",
+      "operationId": "bokstadenGift",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Bridge: give ten of the largest resource to the neighbouring branch",
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden or CSRF token missing",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/dam": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#dam",
+      "operationId": "bokstadenDam",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Put ten of the largest resource into this week's dam",
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden or CSRF token missing",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  },
+  "/storm": {
+    "post": {
+      "x-mojo-to": "Bokstaden::Controller::Game#choose_storm",
+      "operationId": "bokstadenChooseStorm",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Lighthouse: choose which of the two forecast storms the town meets",
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "harbour",
+                  "lamps",
+                  "transit"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "consumes": [
+        "application/json"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "201": {
+          "description": "Done",
+          "schema": {
+            "type": "object"
+          }
+        },
+        "400": {
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden or CSRF token missing",
           "schema": {
             "type": "object",
             "properties": {
@@ -593,12 +1436,12 @@
   },
   "/thanks": {
     "post": {
-      "x-mojo-to": "Bokstaden::Controller::Town#thank",
+      "x-mojo-to": "Bokstaden::Controller::Game#thank",
       "operationId": "bokstadenThank",
       "tags": [
         "bokstaden"
       ],
-      "summary": "Thank the team of another branch. The sender is not stored.",
+      "summary": "Thank the team of another branch, once a day per session. The sender is not stored.",
       "parameters": [
         {
           "name": "body",
@@ -627,13 +1470,27 @@
       ],
       "responses": {
         "201": {
-          "description": "Thanked",
+          "description": "Done",
           "schema": {
             "type": "object"
           }
         },
         "400": {
-          "description": "Unknown or own branch",
+          "description": "Unknown item, plot or branch",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "409": {
+          "description": "Not possible now: taken, not enough resources or already used",
           "schema": {
             "type": "object",
             "properties": {
@@ -647,7 +1504,7 @@
           }
         },
         "429": {
-          "description": "Daily limit reached",
+          "description": "Already thanked today, or the daily limit reached",
           "schema": {
             "type": "object",
             "properties": {
@@ -675,7 +1532,7 @@
           }
         },
         "403": {
-          "description": "Access forbidden",
+          "description": "Access forbidden or CSRF token missing",
           "schema": {
             "type": "object",
             "properties": {

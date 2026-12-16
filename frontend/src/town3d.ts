@@ -38,6 +38,7 @@ import {
   PointsMaterial,
   Quaternion,
   Raycaster,
+  RingGeometry,
   Scene,
   Shape,
   ShapeGeometry,
@@ -84,6 +85,8 @@ export interface Town {
   setHour(hour: number): void;
   select(code: string | null): void;
   celebrate(code: string): void;
+  /** 0 … 1: how hard this week's storm blows over the town. */
+  setStorm(level: number): void;
   resize(): void;
   dispose(): void;
 }
@@ -93,6 +96,25 @@ export interface TownOptions {
   readonly onSelect: (code: string) => void;
   /** Accessible name of a district's label button. */
   readonly describe: (d: District) => string;
+  /** A living thing or a plot was clicked: what, where in the district, and where on screen. */
+  readonly onPick?: (hit: PickHit) => void;
+}
+
+export type PickKind = 'boat' | 'van' | 'walker' | 'lamp' | 'bird' | 'building' | 'plot' | 'site';
+export interface PickHit {
+  readonly kind: PickKind;
+  readonly district: string;
+  readonly index: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Invisible, larger shapes that make small things easy to click. */
+const PROXY = new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+function proxy(radius: number, data: Record<string, unknown>): Mesh {
+  const m = new Mesh(new SphereGeometry(radius, 8, 6), PROXY);
+  m.userData = data;
+  return m;
 }
 
 const color = (hex: string): Color => new Color(hex);
@@ -248,6 +270,40 @@ function tree(mat: Materials, theme: Theme, random: () => number, scale: number)
       }
       break;
     }
+    case 'kelp': {
+      if (random() < 0.45) {
+        for (let k = 0; k < 4; k++)
+          g.add(
+            solid(
+              new IcosahedronGeometry(0.16 + random() * 0.18, 0),
+              mat.standard(leaf, 0.6),
+              (random() - 0.5) * 0.6,
+              0.15 + random() * 0.4,
+              (random() - 0.5) * 0.6,
+            ),
+          );
+      } else {
+        const blades = 2 + Math.floor(random() * 3);
+        for (let b = 0; b < blades; b++) {
+          const blade = new Group();
+          for (let k = 0; k < 6; k++)
+            blade.add(
+              solid(
+                new BoxGeometry(0.12, 0.5, 0.03),
+                mat.standard(theme.trunk),
+                Math.sin(k * 0.9) * 0.12,
+                0.25 + k * 0.48,
+                0,
+              ),
+            );
+          blade.position.set((random() - 0.5) * 0.5, 0, (random() - 0.5) * 0.5);
+          blade.rotation.y = random() * Math.PI;
+          blade.userData['sway'] = random() * 6;
+          g.add(blade);
+        }
+      }
+      break;
+    }
     case 'glow':
       g.add(solid(new CylinderGeometry(0.05, 0.07, 0.6, 6), mat.standard(theme.trunk), 0, 0.3, 0));
       g.add(solid(new IcosahedronGeometry(0.45, 0), mat.glow(leaf, 1.4), 0, 0.9, 0, false));
@@ -343,9 +399,171 @@ function decoration(mat: Materials, theme: Theme, id: string): Group {
       g.add(solid(new TorusGeometry(0.12, 0.02, 6, 16), mat.glow(accent, 1.6), 0, 1.0, 0, false));
       break;
     }
+    case 'plot': {
+      // An empty plot: a staked-out square and a little sign.
+      for (const [x, z] of [
+        [-0.4, -0.4],
+        [0.4, -0.4],
+        [0.4, 0.4],
+        [-0.4, 0.4],
+      ] as const)
+        g.add(solid(new BoxGeometry(0.05, 0.22, 0.05), mat.standard(theme.trunk), x, 0.11, z));
+      g.add(solid(new BoxGeometry(0.82, 0.02, 0.82), mat.standard(theme.plinth), 0, 0.02, 0, false));
+      g.add(solid(new BoxGeometry(0.04, 0.5, 0.04), mat.standard(theme.trunk), 0, 0.25, 0));
+      g.add(solid(new BoxGeometry(0.36, 0.2, 0.03), mat.glow(accent, 1.2), 0, 0.5, 0, false));
+      break;
+    }
+    case 'site': {
+      // Scaffolding with a crane: a building in progress.
+      const pole = mat.standard('#c98a3a');
+      for (const [x, z] of [
+        [-0.35, -0.35],
+        [0.35, -0.35],
+        [0.35, 0.35],
+        [-0.35, 0.35],
+      ] as const)
+        g.add(solid(new BoxGeometry(0.04, 0.9, 0.04), pole, x, 0.45, z));
+      for (const y of [0.3, 0.6, 0.9]) g.add(solid(new BoxGeometry(0.74, 0.03, 0.74), pole, 0, y, 0));
+      g.add(solid(new BoxGeometry(0.5, 0.35, 0.5), mat.standard(stone), 0, 0.18, 0));
+      g.add(solid(new BoxGeometry(0.05, 1.5, 0.05), mat.standard('#f2c14e'), 0.45, 0.75, 0.45));
+      const jib = solid(new BoxGeometry(1.0, 0.05, 0.05), mat.standard('#f2c14e'), 0.15, 1.48, 0.45);
+      jib.userData['spin'] = true;
+      g.add(jib);
+      break;
+    }
+    case 'workshop': {
+      g.add(solid(new BoxGeometry(0.7, 0.45, 0.55), mat.standard(stone), 0, 0.22, 0));
+      g.add(solid(new BoxGeometry(0.76, 0.06, 0.6), mat.standard(theme.roofs[0] ?? accent), 0, 0.48, 0));
+      g.add(solid(new BoxGeometry(0.12, 0.4, 0.12), mat.standard('#6b3a2c'), 0.22, 0.7, -0.1));
+      const gear = solid(new TorusGeometry(0.16, 0.05, 6, 8), mat.glow(accent, 1.4), -0.15, 0.62, 0.3, false);
+      gear.userData['spin'] = true;
+      g.add(gear);
+      break;
+    }
+    case 'warehouse': {
+      g.add(solid(new BoxGeometry(0.85, 0.5, 0.6), mat.standard(theme.walls[1] ?? stone), 0, 0.25, 0));
+      const roof = solid(
+        new CylinderGeometry(0.3, 0.3, 0.85, 10, 1, false, 0, Math.PI),
+        mat.standard(theme.roofs[0] ?? accent),
+        0,
+        0.5,
+        0,
+      );
+      roof.rotation.z = Math.PI / 2;
+      g.add(roof);
+      for (const x of [-0.25, 0, 0.25])
+        g.add(solid(new BoxGeometry(0.16, 0.16, 0.16), mat.standard('#b98f5a'), x, 0.08, 0.38));
+      break;
+    }
+    case 'pier': {
+      g.add(solid(new BoxGeometry(0.9, 0.06, 0.5), mat.standard(theme.trunk), 0, 0.12, 0));
+      for (const x of [-0.4, 0, 0.4])
+        for (const z of [-0.2, 0.2])
+          g.add(solid(new CylinderGeometry(0.03, 0.03, 0.2, 6), mat.standard('#3b4050'), x, 0.05, z));
+      g.add(solid(new CylinderGeometry(0.06, 0.06, 0.25, 8), mat.standard('#2e3440'), 0.35, 0.27, 0.15));
+      const flag = solid(new BoxGeometry(0.2, 0.12, 0.02), mat.glow(accent, 1.3), -0.3, 0.55, 0, false);
+      g.add(solid(new BoxGeometry(0.03, 0.5, 0.03), mat.standard('#3b4050'), -0.4, 0.38, 0));
+      g.add(flag);
+      break;
+    }
+    case 'lighthouse': {
+      for (let k = 0; k < 5; k++)
+        g.add(
+          solid(
+            new CylinderGeometry(0.22 - k * 0.025, 0.25 - k * 0.025, 0.3, 12),
+            mat.standard(k % 2 ? '#d9634a' : '#ffffff'),
+            0,
+            0.15 + k * 0.3,
+            0,
+          ),
+        );
+      const beam = solid(new SphereGeometry(0.14, 12, 8), mat.glow('#fff2b0', 3), 0, 1.65, 0, false);
+      g.add(beam);
+      g.add(solid(new ConeGeometry(0.18, 0.25, 12), mat.standard('#3b4050'), 0, 1.88, 0));
+      const ray = solid(new BoxGeometry(2.4, 0.04, 0.04), mat.glow('#fff2b0', 1.5), 0, 1.65, 0, false);
+      ray.userData['spin'] = true;
+      g.add(ray);
+      break;
+    }
+    case 'bridge': {
+      const arch = solid(new TorusGeometry(0.45, 0.07, 6, 16, Math.PI), mat.standard(stone), 0, 0.05, 0);
+      g.add(arch);
+      g.add(solid(new BoxGeometry(1.0, 0.05, 0.3), mat.standard(theme.trunk), 0, 0.5, 0));
+      for (const x of [-0.45, 0.45])
+        g.add(solid(new SphereGeometry(0.06, 8, 6), mat.glow(theme.lamp, 2), x, 0.62, 0, false));
+      break;
+    }
+    case 'garden': {
+      g.add(solid(new CylinderGeometry(0.45, 0.45, 0.08, 16), mat.standard(theme.lawn), 0, 0.04, 0, false));
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        g.add(
+          solid(
+            new BoxGeometry(0.2, 0.28, 0.06),
+            mat.standard(['#d9634a', '#3d6e8f', '#f2c14e'][k] ?? accent),
+            Math.cos(a) * 0.25,
+            0.2,
+            Math.sin(a) * 0.25,
+          ),
+        );
+      }
+      g.add(solid(new IcosahedronGeometry(0.2, 0), mat.standard(theme.trees[0] ?? '#3f9b4f'), 0, 0.4, 0));
+      break;
+    }
+    case 'townhall': {
+      g.add(solid(new BoxGeometry(1.0, 0.7, 0.7), mat.standard(stone), 0, 0.35, 0));
+      for (const x of [-0.35, -0.12, 0.12, 0.35])
+        g.add(solid(new CylinderGeometry(0.04, 0.04, 0.6, 8), mat.standard('#ffffff'), x, 0.3, 0.4));
+      g.add(solid(new BoxGeometry(0.3, 0.6, 0.3), mat.standard(stone), 0, 1.0, 0));
+      g.add(solid(new ConeGeometry(0.24, 0.4, 4), mat.standard(theme.roofs[0] ?? accent), 0, 1.5, 0));
+      const clock = solid(new CylinderGeometry(0.1, 0.1, 0.02, 16), mat.glow(accent, 1.6), 0, 1.05, 0.16, false);
+      clock.rotation.x = Math.PI / 2;
+      g.add(clock);
+      break;
+    }
     default:
       break;
   }
+  return g;
+}
+
+/** Condenser tower of the dune world: catches dew at night. An original design. */
+function condenser(mat: Materials, theme: Theme, random: () => number): Group {
+  const g = new Group();
+  const h = 2 + random() * 2.2;
+  g.add(solid(new CylinderGeometry(0.12, 0.2, h, 6), mat.standard('#d9c7a6', 0.6, 0.3), 0, h / 2, 0));
+  for (let k = 1; k < 4; k++)
+    g.add(
+      solid(
+        new CylinderGeometry(0.42 - k * 0.06, 0.42 - k * 0.06, 0.05, 12),
+        mat.standard('#b9a888', 0.5, 0.4),
+        0,
+        (h * k) / 4,
+        0,
+      ),
+    );
+  const core = solid(new SphereGeometry(0.13, 10, 8), mat.glow(theme.lamp, 2), 0, h + 0.12, 0, false);
+  core.userData['night'] = true;
+  g.add(core);
+  return g;
+}
+
+/** A layered table-top rock on the horizon. */
+function mesa(mat: Materials, theme: Theme, random: () => number): Group {
+  const g = new Group();
+  const bands = [theme.cliff, theme.cliffDark, theme.island, theme.cliff];
+  let y = 0;
+  let r = 6 + random() * 9;
+  for (let k = 0; k < 4; k++) {
+    const h = 2.5 + random() * 4;
+    g.add(
+      solid(new CylinderGeometry(r * 0.92, r, h, 7), mat.standard(bands[k] ?? theme.cliff, 1), 0, y + h / 2, 0, false),
+    );
+    y += h;
+    r *= 0.9 - random() * 0.08;
+  }
+  g.scale.set(1, 1, 0.55 + random() * 0.5);
+  g.rotation.y = random() * Math.PI;
   return g;
 }
 
@@ -379,6 +597,37 @@ function carrier(mat: Materials, theme: Theme, rusty: boolean): Group {
     const beacon = solid(new SphereGeometry(0.06, 8, 6), mat.glow(theme.window, 2), 0.35, 0.8, 0, false);
     beacon.userData['blink'] = true;
     g.add(beacon);
+  } else if (theme.carrier === 'sub') {
+    const body = solid(new CapsuleGeometry(0.24, 0.8, 4, 10), mat.standard(hull, 0.4, 0.3), 0, 0, 0);
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    g.add(solid(new RoundedBoxGeometry(0.3, 0.22, 0.18, 2, 0.05), mat.standard(hull, 0.4, 0.3), -0.05, 0.28, 0));
+    for (const z of [-0.1, 0.1])
+      g.add(solid(new SphereGeometry(0.05, 8, 6), mat.glow(theme.window, 2), 0.25, 0.05, z * 1.6, false));
+    const prop = solid(new TorusGeometry(0.12, 0.025, 6, 12), mat.standard(theme.hullTrim), -0.68, 0, 0);
+    prop.rotation.y = Math.PI / 2;
+    prop.userData['spin'] = true;
+    g.add(prop);
+    const lamp = solid(new SphereGeometry(0.07, 8, 6), mat.glow('#fff2c4', 3), 0.62, 0, 0, false);
+    g.add(lamp);
+  } else if (theme.carrier === 'airship') {
+    const balloon = solid(new SphereGeometry(0.5, 16, 10), mat.standard(hull, 0.7), 0, 0.75, 0);
+    balloon.scale.set(1.5, 0.62, 0.62);
+    g.add(balloon);
+    g.add(solid(new TorusGeometry(0.31, 0.025, 6, 20), mat.standard(theme.hullTrim), 0, 0.75, 0));
+    for (const [y, z] of [
+      [0.95, 0],
+      [0.75, 0.3],
+      [0.75, -0.3],
+    ] as const) {
+      const fin = solid(new BoxGeometry(0.3, 0.02, 0.18), mat.standard(theme.hullTrim), -0.72, y, z);
+      if (z !== 0) fin.rotation.x = Math.PI / 2;
+      g.add(fin);
+    }
+    g.add(solid(new RoundedBoxGeometry(0.5, 0.16, 0.22, 2, 0.05), mat.standard('#7a5236'), 0, 0.28, 0));
+    const light = solid(new SphereGeometry(0.05, 6, 4), mat.glow('#ffd27a', 2.5), 0.25, 0.28, 0, false);
+    light.userData['night'] = true;
+    g.add(light);
   } else {
     const shape = new Shape([
       new Vector2(-0.55, 0.3),
@@ -412,8 +661,37 @@ function carrier(mat: Materials, theme: Theme, rusty: boolean): Group {
   return g;
 }
 
-function van(mat: Materials, paint: string): Group {
+function van(mat: Materials, paint: string, world: ThemeId = 'city'): Group {
   const g = new Group();
+  if (world === 'deep') {
+    g.add(solid(new SphereGeometry(0.26, 12, 10), mat.standard(paint, 0.4, 0.3), 0, 0.26, 0));
+    g.add(solid(new SphereGeometry(0.14, 10, 8), mat.glow('#7fe3ff', 1.6), 0.16, 0.3, 0, false));
+    const prop = solid(new TorusGeometry(0.08, 0.02, 6, 10), mat.standard('#2e4a5a'), -0.3, 0.26, 0);
+    prop.rotation.y = Math.PI / 2;
+    g.add(prop);
+    return g;
+  }
+  if (world === 'sky') {
+    g.add(solid(new RoundedBoxGeometry(0.5, 0.3, 0.32, 2, 0.06), mat.standard(paint), 0, -0.2, 0));
+    g.add(solid(new BoxGeometry(0.03, 0.5, 0.03), mat.standard('#3b4050'), 0, 0.1, 0));
+    g.add(solid(new BoxGeometry(0.54, 0.04, 0.36), mat.standard('#7a5236'), 0, -0.04, 0));
+    return g;
+  }
+  if (world === 'dunes') {
+    g.add(solid(new RoundedBoxGeometry(0.9, 0.3, 0.42, 2, 0.06), mat.standard(paint), 0, 0.32, 0));
+    g.add(solid(new RoundedBoxGeometry(0.34, 0.22, 0.38, 2, 0.05), mat.standard('#3b2a22'), 0.3, 0.56, 0));
+    for (const x of [-0.32, 0, 0.32])
+      for (const z of [-0.22, 0.22]) {
+        const w = solid(new CylinderGeometry(0.11, 0.11, 0.08, 10), mat.standard('#3d2a1e'), x, 0.12, z);
+        w.rotation.x = Math.PI / 2;
+        g.add(w);
+      }
+    g.add(solid(new BoxGeometry(0.02, 0.4, 0.02), mat.standard('#3b4050'), -0.3, 0.65, 0.1));
+    const tip = solid(new SphereGeometry(0.04, 6, 4), mat.glow('#ff5a3a', 2.4), -0.3, 0.86, 0.1, false);
+    tip.userData['blink'] = true;
+    g.add(tip);
+    return g;
+  }
   g.add(solid(new RoundedBoxGeometry(0.78, 0.36, 0.4, 2, 0.07), mat.standard(paint), 0, 0.26, 0));
   g.add(solid(new RoundedBoxGeometry(0.3, 0.24, 0.38, 2, 0.05), mat.standard('#2a3142'), 0.28, 0.5, 0));
   for (const z of [-0.13, 0.13]) {
@@ -475,6 +753,13 @@ interface Flight {
 
 const PARTICLES = 1600;
 
+const STORM_TINT: Readonly<Record<ThemeId, string>> = {
+  city: '#4a5160',
+  dunes: '#b0602e',
+  deep: '#02101c',
+  sky: '#3a3f5a',
+};
+
 class TownScene implements Town {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -518,6 +803,18 @@ class TownScene implements Town {
   private cloudMaterial: MeshStandardMaterial | null = null;
   private chimneys: { district: string; position: Vector3 }[] = [];
   private leaving: { boat: Group; t: number }[] = [];
+  private reactions: {
+    obj: Object3D;
+    kind: PickKind;
+    t: number;
+    dur: number;
+    y: number;
+    s: number;
+    district: string;
+    index: number;
+  }[] = [];
+  private swayers: Object3D[] = [];
+  private stormLevel = 0;
   private ring = { x0: 0, x1: 0, z0: 0, z1: 0 };
   private hour = 12;
   private night = 0;
@@ -643,7 +940,7 @@ class TownScene implements Town {
     this.controls.autoRotate = false;
     const view = code === null ? undefined : this.districts.get(code);
     if (!view) {
-      this.flyTo(new Vector3(0, 0, 0), this.overviewDistance());
+      this.flyTo(this.overviewTarget(), this.overviewDistance());
       return;
     }
     const centre = new Vector3(view.placement.x + TILE / 2, 0.5, view.placement.z + TILE / 2);
@@ -662,6 +959,11 @@ class TownScene implements Town {
         this.burst(new Vector3(c.x + (k - 1.5) * 2.2, 9 + (k % 2) * 2, c.z));
       }, ms);
     });
+  }
+
+  setStorm(level: number): void {
+    this.stormLevel = Math.min(1, Math.max(0, level));
+    this.applyTimeOfDay();
   }
 
   resize(): void {
@@ -719,13 +1021,7 @@ class TownScene implements Town {
     Object.assign(shadow, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 220 });
     shadow.updateProjectionMatrix();
 
-    // Island layers.
-    world.add(solid(new RoundedBoxGeometry(W + 9, 2.4, D + 9, 6, 1.1), mat.standard(T.island), 0, -1.2, 0, false));
-    world.add(solid(new RoundedBoxGeometry(W + 7.6, 3.4, D + 7.6, 4, 1.4), mat.standard(T.cliff), 0, -3.4, 0, false));
-    const base = solid(new ConeGeometry((W + 6) * 0.56, 7, 7, 1), mat.standard(T.cliffDark), 0, -8.4, 0, false);
-    base.rotation.x = Math.PI;
-    base.scale.z = (D + 6) / (W + 6);
-    world.add(base);
+    this.buildGround(W, D, layout);
 
     // Rivers with waterfalls at both ends.
     this.waterMaterial = new MeshStandardMaterial({
@@ -739,13 +1035,15 @@ class TownScene implements Town {
     for (const river of layout.rivers) {
       const mid = (river.z0 + river.z1) / 2;
       const span = river.z1 - river.z0;
-      world.add(solid(new BoxGeometry(W + 9.2, 0.3, span + 1.2), this.waterMaterial, 0, -0.08, mid, false));
-      for (const side of [-1, 1]) {
+      if (this.themeId !== 'sky')
+        world.add(solid(new BoxGeometry(W + 9.2, 0.3, span + 1.2), this.waterMaterial, 0, -0.08, mid, false));
+      if (this.themeId === 'sky') continue;
+      for (const side of this.themeId === 'city' ? [-1, 1] : []) {
         world.add(
           solid(new BoxGeometry(0.3, 4.6, span + 0.4), this.waterMaterial, side * (W / 2 + 4.6), -2.3, mid, false),
         );
       }
-      for (let k = 0; k < 18; k++) {
+      for (let k = 0; k < (this.themeId === 'city' ? 18 : 0); k++) {
         const ripple = new Mesh(
           new BoxGeometry(0.9 + Math.random(), 0.02, 0.05),
           new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3 }),
@@ -766,10 +1064,12 @@ class TownScene implements Town {
     // Roads: a ring around the town, avenues between columns, bridges over the rivers.
     const neon = T.edges.length > 0;
     const roadMaterial = mat.standard(T.road, neon ? 0.3 : 0.9, neon ? 0.4 : 0);
+    const lanes = this.themeId === 'city' || this.themeId === 'deep';
     const lineMaterial = neon ? mat.glow(T.roadLine, 1.8) : mat.standard(T.roadLine);
     const ringW = W + 4.8;
     const ringD = D + 4.8;
     const road = (x: number, z: number, w: number, d: number): void => {
+      if (this.themeId === 'sky') return;
       world.add(solid(new BoxGeometry(w, 0.08, d), roadMaterial, x, 0.05, z, false));
     };
     road(0, -ringD / 2, ringW + 1.4, 1.4);
@@ -786,7 +1086,8 @@ class TownScene implements Town {
           world.add(solid(new BoxGeometry(0.08, 0.3, span), mat.standard(T.cliff), x + side * 0.92, 0.42, mid));
       }
       for (let z = -ringD / 2 + 1; z < ringD / 2 - 0.5; z += 1.4) {
-        if (!inRiver(z, 0.6)) world.add(solid(new BoxGeometry(0.08, 0.02, 0.6), lineMaterial, x, 0.1, z, false));
+        if (!inRiver(z, 0.6) && lanes)
+          world.add(solid(new BoxGeometry(0.08, 0.02, 0.6), lineMaterial, x, 0.1, z, false));
       }
     }
     this.ring = { x0: -ringW / 2, x1: ringW / 2, z0: -ringD / 2, z1: ringD / 2 };
@@ -803,8 +1104,13 @@ class TownScene implements Town {
       else if (side === 1) [x, z] = [lerp(-W / 2 - 4, W / 2 + 4, t), D / 2 + 3.4 + random() * 0.8];
       else if (side === 2) [x, z] = [-W / 2 - 3.6 - random() * 0.6, lerp(-D / 2 - 3.5, D / 2 + 3.5, t)];
       else [x, z] = [W / 2 + 3.6 + random() * 0.6, lerp(-D / 2 - 3.5, D / 2 + 3.5, t)];
-      if (inRiver(z, 0.5)) continue;
-      const tr = tree(mat, T, random, 0.8 + random() * 0.5);
+      if (inRiver(z, 0.5) || this.themeId === 'sky') continue;
+      const tr =
+        this.themeId === 'dunes'
+          ? k % 3 === 0
+            ? condenser(mat, T, random)
+            : solid(new IcosahedronGeometry(0.4 + random() * 0.6, 0), mat.standard(T.cliff, 1), 0, 0.2, 0)
+          : tree(mat, T, random, 0.8 + random() * 0.5);
       tr.position.set(x, 0, z);
       world.add(tr);
     }
@@ -843,7 +1149,9 @@ class TownScene implements Town {
       const column = Math.round((p.x + W / 2) / (TILE + 2.4));
       const loop: [number, number] = [columns[column] ?? this.ring.x0, columns[column + 1] ?? this.ring.x1];
       for (let k = 0; k < 3; k++) {
-        const mesh = van(mat, pick(T.vehicles, Math.random));
+        const mesh = van(mat, pick(T.vehicles, Math.random), this.themeId);
+        mesh.userData = { pick: 'van', district: d.code, index: k };
+        mesh.add(proxy(0.6, { pick: 'van', district: d.code, index: k }));
         mesh.visible = false;
         world.add(mesh);
         this.vans.push({
@@ -858,14 +1166,209 @@ class TownScene implements Town {
     });
 
     this.buildSky(W);
+    this.swayers = [];
+    world.traverse((o) => {
+      if (typeof o.userData['sway'] === 'number') this.swayers.push(o);
+    });
     this.sync(true);
     this.applyTimeOfDay();
+    if (this.themeId !== 'city') this.camera.position.set(72, 21, 88);
+    else this.camera.position.set(44, 40, 52);
+    this.camera.updateMatrixWorld();
     if (this.selected !== null) this.select(this.selected);
-    else this.flyTo(new Vector3(0, 0, 0), this.overviewDistance(), true);
+    else this.flyTo(this.overviewTarget(), this.overviewDistance(), true);
+  }
+
+  private vanY(): number {
+    return this.themeId === 'deep' ? 0.55 : this.themeId === 'sky' ? 2.6 : 0.08;
+  }
+
+  private carrierY(): number {
+    const c = this.theme.carrier;
+    return c === 'boat' ? 0 : c === 'sub' ? 0.45 : c === 'airship' ? 1.1 : 0.08;
+  }
+
+  /** The ground the districts stand on: an island, a desert, the sea floor or islands in the sky. */
+  private buildGround(W: number, D: number, layout: TownLayout): void {
+    const mat = this.materials;
+    const T = this.theme;
+    const world = this.world;
+    const id = this.themeId;
+    const random = seeded(`ground${id}`);
+    if (id === 'city') {
+      world.add(solid(new RoundedBoxGeometry(W + 9, 2.4, D + 9, 6, 1.1), mat.standard(T.island), 0, -1.2, 0, false));
+      world.add(solid(new RoundedBoxGeometry(W + 7.6, 3.4, D + 7.6, 4, 1.4), mat.standard(T.cliff), 0, -3.4, 0, false));
+      const base = solid(new ConeGeometry((W + 6) * 0.56, 7, 7, 1), mat.standard(T.cliffDark), 0, -8.4, 0, false);
+      base.rotation.x = Math.PI;
+      base.scale.z = (D + 6) / (W + 6);
+      world.add(base);
+      return;
+    }
+    if (id === 'sky') {
+      for (const p of layout.placements) {
+        const cx = p.x + TILE / 2;
+        const cz = p.z + TILE / 2;
+        world.add(
+          solid(
+            new RoundedBoxGeometry(TILE + 0.8, 1.4, TILE + 0.8, 4, 0.6),
+            mat.standard(T.island),
+            cx,
+            -0.7,
+            cz,
+            false,
+          ),
+        );
+        const depth = 7 + random() * 5;
+        const rock = solid(
+          new ConeGeometry((TILE + 0.8) * 0.66, depth, 7, 2),
+          mat.standard(T.cliff),
+          cx,
+          -1.4 - depth / 2,
+          cz,
+          false,
+        );
+        rock.rotation.x = Math.PI;
+        rock.rotation.y = random() * Math.PI;
+        world.add(rock);
+        for (let k = 0; k < 3; k++) {
+          const chip = solid(
+            new ConeGeometry(0.8 + random(), 2 + random() * 2, 6),
+            mat.standard(T.cliffDark),
+            cx + (random() - 0.5) * 14,
+            -6 - random() * 6,
+            cz + (random() - 0.5) * 14,
+            false,
+          );
+          chip.rotation.x = Math.PI;
+          world.add(chip);
+        }
+      }
+      const puff = new MeshStandardMaterial({
+        color: '#ffffff',
+        emissive: '#ffffff',
+        emissiveIntensity: 0.3,
+        flatShading: true,
+        roughness: 1,
+      });
+      for (let k = 0; k < 110; k++) {
+        const c = new Mesh(new IcosahedronGeometry(3 + random() * 5, 1), puff);
+        c.position.set((random() - 0.5) * 240, -18 + random() * 4, (random() - 0.5) * 240);
+        c.scale.y = 0.45;
+        c.raycast = () => undefined;
+        world.add(c);
+      }
+      const ringW = W + 4.8;
+      const ringD = D + 4.8;
+      const y = this.vanY() + 0.36;
+      const rope = mat.standard('#3b4050');
+      world.add(solid(new BoxGeometry(ringW, 0.03, 0.03), rope, 0, y, -ringD / 2, false));
+      world.add(solid(new BoxGeometry(ringW, 0.03, 0.03), rope, 0, y, ringD / 2, false));
+      for (const x of [-ringW / 2, ...layout.avenues, ringW / 2])
+        world.add(solid(new BoxGeometry(0.03, 0.03, ringD), rope, x, y, 0, false));
+      for (const [x, z] of [
+        [-ringW / 2, -ringD / 2],
+        [ringW / 2, -ringD / 2],
+        [-ringW / 2, ringD / 2],
+        [ringW / 2, ringD / 2],
+      ] as const)
+        world.add(solid(new CylinderGeometry(0.12, 0.16, y + 0.6, 6), mat.standard(T.trunk), x, (y - 0.6) / 2, z));
+      return;
+    }
+    // Dunes and the sea floor: a flat plateau inside a wide landscape.
+    world.add(solid(new RoundedBoxGeometry(W + 9, 1.2, D + 9, 4, 0.5), mat.standard(T.island), 0, -0.6, 0, false));
+    const size = 760;
+    const seg = 220;
+    const geo = new PlaneGeometry(size, size, seg, seg);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.getAttribute('position');
+    const colours = new Float32Array(pos.count * 3);
+    const light = color(T.island);
+    const dark = color(id === 'dunes' ? T.cliff : T.cliffDark);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const d = Math.max(Math.abs(x) - W / 2 - 4.5, Math.abs(z) - D / 2 - 4.5);
+      const f = Math.min(1, Math.max(0, d / 18));
+      const edge = f * f * (3 - 2 * f);
+      let h: number;
+      let shade: number;
+      if (id === 'dunes') {
+        const ridge = Math.sin(x * 0.07 + Math.sin(z * 0.045) * 2.4);
+        h = 2.4 * ridge + 1.3 * Math.sin(z * 0.11 + x * 0.03) + 0.6 * Math.sin((x - z) * 0.21);
+        h = (h + 3) * edge * 1.3 + edge * Math.max(0, d - 90) * 0.02;
+        shade = 0.5 - 0.4 * Math.cos(x * 0.07 + Math.sin(z * 0.045) * 2.4);
+      } else {
+        h = 0.9 * Math.sin(x * 0.12) * Math.cos(z * 0.09) + 0.5 * Math.sin((x + z) * 0.2);
+        h = (h + 1.2) * edge + edge * Math.max(0, d - 30) * 0.18;
+        shade = 0.3 + 0.3 * Math.sin(x * 0.3 + z * 0.2);
+      }
+      pos.setY(i, -0.6 + h);
+      const c = light.clone().lerp(dark, Math.min(1, Math.max(0, shade)));
+      colours.set([c.r, c.g, c.b], i * 3);
+    }
+    geo.setAttribute('color', new BufferAttribute(colours, 3));
+    geo.computeVertexNormals();
+    const ground = new Mesh(
+      geo,
+      new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: id === 'deep' }),
+    );
+    ground.receiveShadow = true;
+    ground.raycast = () => undefined;
+    world.add(ground);
+    if (id === 'dunes') {
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * Math.PI * 2 + random() * 0.4;
+        const r = 75 + random() * 70;
+        const m = mesa(mat, T, random);
+        m.position.set(Math.cos(a) * r, -1, Math.sin(a) * r);
+        m.traverse((o) => {
+          o.raycast = () => undefined;
+        });
+        world.add(m);
+      }
+      return;
+    }
+    // Sea floor: rocks, kelp forests and shafts of light from above.
+    for (let k = 0; k < 70; k++) {
+      const a = random() * Math.PI * 2;
+      const r = Math.max(W, D) / 2 + 9 + random() * 50;
+      const item =
+        random() < 0.35
+          ? solid(new IcosahedronGeometry(0.6 + random() * 1.6, 0), mat.standard(T.cliff, 1), 0, 0, 0)
+          : tree(mat, T, random, 1 + random() * 1.4);
+      item.position.set(Math.cos(a) * r, -0.3, Math.sin(a) * r);
+      world.add(item);
+    }
+    for (let k = 0; k < 7; k++) {
+      const m = new MeshBasicMaterial({
+        color: '#bff6ff',
+        transparent: true,
+        opacity: 0.022,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        side: DoubleSide,
+      });
+      const shaft = new Mesh(new ConeGeometry(3 + random() * 3, 70, 16, 1, true), m);
+      const a = random() * Math.PI * 2;
+      const r = Math.max(W, D) / 2 + 6 + random() * 20;
+      shaft.position.set(Math.cos(a) * r, 30, Math.sin(a) * r);
+      shaft.rotation.z = 0.18;
+      shaft.raycast = () => undefined;
+      world.add(shaft);
+    }
+  }
+
+  /** The centre of the overview, nudged so the town clears the panel on the left. */
+  private overviewTarget(): Vector3 {
+    const lift = this.themeId === 'city' ? 0 : 5;
+    if (this.canvas.clientWidth < 900) return new Vector3(0, lift, 0);
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize();
+    return right.multiplyScalar(-7).setY(lift);
   }
 
   private overviewDistance(): number {
-    return Math.max(70, Math.max(this.layout.width, this.layout.depth) * 2.2);
+    const base = Math.max(70, Math.max(this.layout.width, this.layout.depth) * 2.2);
+    return this.themeId === 'city' ? base : base * 1.2;
   }
 
   private buildSky(width: number): void {
@@ -880,20 +1383,41 @@ class TownScene implements Town {
       wing.setIndex([0, 1, 2]);
       wing.computeVertexNormals();
       const wingMaterial = new MeshBasicMaterial({
-        color: this.themeId === 'desert' ? '#5a3b2c' : '#3b4252',
+        color: this.themeId === 'dunes' ? '#5a3b2c' : '#3b4252',
         side: DoubleSide,
       });
+      const deep = this.themeId === 'deep';
       for (let k = 0; k < 7; k++) {
         const b = new Group();
-        const left = new Mesh(wing, wingMaterial);
-        const right = new Mesh(wing, wingMaterial);
-        right.scale.z = -1;
-        b.add(left, right);
+        if (deep) {
+          const fishColour = pick(['#ffb347', '#7fe3ff', '#ff7aa8', '#f2f2f2'], Math.random);
+          for (let f = 0; f < 12; f++) {
+            const fish = solid(
+              new ConeGeometry(0.1, 0.42, 5),
+              this.materials.standard(fishColour, 0.5),
+              (Math.random() - 0.5) * 2.4,
+              (Math.random() - 0.5) * 1.2,
+              (Math.random() - 0.5) * 2.4,
+              false,
+            );
+            fish.rotation.z = -Math.PI / 2;
+            b.add(fish);
+          }
+        } else {
+          const left = new Mesh(wing, wingMaterial);
+          const right = new Mesh(wing, wingMaterial);
+          right.scale.z = -1;
+          b.add(left, right);
+        }
+        b.add(proxy(deep ? 1.8 : 1.1, { pick: 'bird', district: '', index: k }));
         b.userData = {
-          r: width / 2 + 2 + Math.random() * 10,
-          h: 10 + Math.random() * 5,
+          r: width / 2 + (deep ? 4 + Math.random() * 14 : 2 + Math.random() * 10),
+          h: deep ? 2.5 + Math.random() * 5 : 10 + Math.random() * 5,
           s: Math.random() * 6.28,
-          sp: 0.08 + Math.random() * 0.06,
+          sp: deep ? 0.1 + Math.random() * 0.08 : 0.08 + Math.random() * 0.06,
+          pick: 'bird',
+          district: '',
+          index: k,
         };
         this.world.add(b);
         this.birds.push(b);
@@ -931,7 +1455,34 @@ class TownScene implements Town {
         this.clouds.push(c);
       }
     }
-    if (T.moons) {
+    if (T.moons && this.themeId === 'dunes') {
+      const bands = document.createElement('canvas');
+      bands.width = 4;
+      bands.height = 128;
+      const bctx = bands.getContext('2d');
+      if (bctx) {
+        const tones = ['#e8c49a', '#c98a5a', '#f2dcc0', '#a8684a', '#e0b080', '#d49a6a', '#f6e6d0'];
+        for (let y = 0; y < 128; y += 8) {
+          bctx.fillStyle = tones[(y / 8 + Math.floor(Math.sin(y) * 2 + 2)) % tones.length] ?? '#e8c49a';
+          bctx.fillRect(0, y, 4, 8);
+        }
+      }
+      const texture = new CanvasTexture(bands);
+      texture.colorSpace = SRGBColorSpace;
+      const giant = new Mesh(new SphereGeometry(60, 48, 32), new MeshBasicMaterial({ map: texture, fog: false }));
+      giant.position.set(-190, 4, -260);
+      giant.rotation.z = 0.35;
+      const ring = new Mesh(
+        new RingGeometry(64, 96, 96),
+        new MeshBasicMaterial({ color: '#f3d8b4', transparent: true, opacity: 0.45, side: DoubleSide, fog: false }),
+      );
+      ring.position.copy(giant.position);
+      ring.rotation.set(-Math.PI / 2 + 0.28, 0, 0.35);
+      const moon = solid(new SphereGeometry(5, 24, 16), this.materials.glow('#d9c7e6', 1.05), -20, 34, -230, false);
+      (moon.material as MeshBasicMaterial).fog = false;
+      for (const o of [giant, ring, moon]) o.raycast = () => undefined;
+      this.world.add(giant, ring, moon);
+    } else if (T.moons) {
       const big = solid(new SphereGeometry(7, 24, 16), this.materials.glow('#f6e3c9', 1.1), -75, 4, -70, false);
       const small = solid(new SphereGeometry(3, 20, 12), this.materials.glow('#d9c7e6', 1.1), -58, 12, -82, false);
       for (const m of [big, small]) (m.material as MeshBasicMaterial).fog = false;
@@ -939,15 +1490,24 @@ class TownScene implements Town {
     }
     // Snow or dust.
     this.weather.geometry.dispose();
-    const count = T.weather === 'snow' ? 1400 : T.weather === 'dust' ? 500 : 0;
+    const count =
+      T.weather === 'snow'
+        ? 1400
+        : T.weather === 'dust'
+          ? this.themeId === 'dunes'
+            ? 1800
+            : 500
+          : T.weather === 'bubbles'
+            ? 700
+            : 0;
     const positions = new Float32Array(count * 3);
     for (let k = 0; k < count; k++)
       positions.set([(Math.random() - 0.5) * 80, Math.random() * 30, (Math.random() - 0.5) * 70], k * 3);
     this.weather.geometry = new BufferGeometry();
     this.weather.geometry.setAttribute('position', new BufferAttribute(positions, 3));
     this.weather.material = new PointsMaterial({
-      color: T.weather === 'snow' ? '#ffffff' : '#fff1d6',
-      size: T.weather === 'snow' ? 0.14 : 0.1,
+      color: T.weather === 'snow' ? '#ffffff' : T.weather === 'bubbles' ? '#d8ffff' : '#fff1d6',
+      size: T.weather === 'snow' ? 0.14 : T.weather === 'bubbles' ? 0.13 : 0.1,
       transparent: true,
       opacity: 0.9,
       depthWrite: false,
@@ -1043,6 +1603,9 @@ class TownScene implements Town {
       const bulb = solid(new SphereGeometry(0.13, 10, 8), bulbMaterial, x, 1.6, pz, false);
       g.add(bulb);
       lamps.push(bulb);
+      const hitbox = proxy(0.5, { pick: 'lamp', district: d.code, index: k });
+      hitbox.position.set(x, 1.3, pz);
+      g.add(hitbox);
     }
     const pool = new PointLight(T.lamp, 0, 9, 1.6);
     pool.position.set(TILE / 2, 2.2, pz);
@@ -1060,7 +1623,13 @@ class TownScene implements Town {
         x: 0.5 + Math.random() * 9,
         v: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.3),
         ph: Math.random() * 6,
+        pick: 'walker',
+        district: d.code,
+        index: k,
       };
+      const hitbox = proxy(0.5, { pick: 'walker', district: d.code, index: k });
+      hitbox.position.y = 0.25;
+      p.add(hitbox);
       p.visible = false;
       g.add(p);
       walkers.push(p);
@@ -1219,6 +1788,11 @@ class TownScene implements Town {
       for (const item of d.decor) {
         const [x, z] = decorSpot(item.slot, view.parkRow);
         const piece = decoration(this.materials, this.theme, item.item);
+        const kind: PickKind = item.item === 'plot' ? 'plot' : item.item === 'site' ? 'site' : 'building';
+        piece.userData = { pick: kind, district: view.code, index: item.slot };
+        const hitbox = proxy(0.7, { pick: kind, district: view.code, index: item.slot });
+        hitbox.position.y = 0.4;
+        piece.add(hitbox);
         piece.position.set(x, 0.48, z);
         piece.rotation.y = view.parkRow === 2 ? Math.PI : 0;
         view.decor.add(piece);
@@ -1241,12 +1815,19 @@ class TownScene implements Town {
 
   private dockBoat(view: DistrictView, k: number, rusty: boolean, instant: boolean): Group {
     const boat = carrier(this.materials, this.theme, rusty);
-    const home = new Vector3(
-      view.dockX + k * 1.45,
-      this.theme.carrier === 'boat' ? 0 : 0.08,
-      view.dockZ + (k % 2 ? 0.35 : -0.35),
-    );
-    boat.userData = { rusty, home, ph: Math.random() * 6, arriving: false };
+    const home = new Vector3(view.dockX + k * 1.45, this.carrierY(), view.dockZ + (k % 2 ? 0.35 : -0.35));
+    boat.userData = {
+      rusty,
+      home,
+      ph: Math.random() * 6,
+      arriving: false,
+      pick: 'boat',
+      district: view.code,
+      index: k,
+    };
+    const hitbox = proxy(0.9, { pick: 'boat', district: view.code, index: k });
+    hitbox.position.y = 0.4;
+    boat.add(hitbox);
     boat.position.copy(home);
     if (!instant && !this.options.reducedMotion) {
       boat.position.x = this.layout.width / 2 + 6;
@@ -1269,11 +1850,13 @@ class TownScene implements Town {
     this.night = sun.night;
     const angle = ((this.hour - 6) / 24) * Math.PI * 2;
     this.sun.position.copy(
-      new Vector3(Math.cos(angle) * 0.9, Math.max(0.08, sun.elevation), 0.5).normalize().multiplyScalar(90),
+      new Vector3(Math.cos(angle) * 0.9, Math.max(0.08, sun.elevation * (this.themeId === 'dunes' ? 0.4 : 1)), 0.5)
+        .normalize()
+        .multiplyScalar(90),
     );
     const low = 1 - Math.min(1, Math.max(0, (sun.elevation - 0.05) / 0.4));
     this.sun.color.copy(color('#ffffff').lerp(color('#ff9a4d'), low));
-    this.sun.intensity = 3 * sun.daylight;
+    this.sun.intensity = 3 * sun.daylight * (1 - 0.55 * this.stormLevel);
     this.moon.intensity = 0.8 * sun.night;
     this.hemi.color.copy(color(T.sky.day[1]).lerp(color(T.sky.night[1]), sun.night));
     this.hemi.groundColor.copy(color(T.island).multiplyScalar(0.5));
@@ -1282,8 +1865,9 @@ class TownScene implements Town {
     const twilight = sun.twilight * (T.maxDaylight < 1 ? 0.4 : 1);
     const mix = (k: 0 | 1): Color =>
       color(T.sky.day[k]).lerp(color(T.sky.night[k]), sun.night).lerp(color(T.sky.sunset[k]), twilight);
-    const top = mix(0);
-    const bottom = mix(1);
+    const tint = color(STORM_TINT[this.themeId]);
+    const top = mix(0).lerp(tint, this.stormLevel * 0.6);
+    const bottom = mix(1).lerp(tint, this.stormLevel * 0.7);
     const ctx = this.skyCanvas.getContext('2d');
     if (ctx) {
       const gradient = ctx.createLinearGradient(0, 0, 0, 256);
@@ -1293,9 +1877,15 @@ class TownScene implements Town {
       ctx.fillRect(0, 0, 2, 256);
       this.skyTexture.needsUpdate = true;
     }
-    if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(bottom);
+    if (this.scene.fog instanceof Fog) {
+      const [near, far] = this.themeId === 'deep' ? [24, 170] : this.themeId === 'dunes' ? [150, 520] : [90, 280];
+      this.scene.fog.color.copy(bottom);
+      this.scene.fog.near = near * (1 - 0.65 * this.stormLevel);
+      this.scene.fog.far = far * (1 - 0.45 * this.stormLevel);
+    }
     this.waterMaterial.color.copy(color(T.water).lerp(color(T.waterNight), sun.night * 0.85));
-    (this.stars.material as PointsMaterial).opacity = Math.min(1, Math.max(0, (sun.night - 0.4) / 0.5));
+    (this.stars.material as PointsMaterial).opacity =
+      this.themeId === 'deep' ? 0 : Math.min(1, Math.max(0, (sun.night - 0.4) / 0.5)) * (1 - this.stormLevel);
     if (this.cloudMaterial) {
       this.cloudMaterial.color.copy(
         color('#ffffff')
@@ -1336,8 +1926,9 @@ class TownScene implements Town {
 
   private flyTo(target: Vector3, distance: number, instant = false): void {
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
-    if (direction.y < 0.45) {
-      direction.y = 0.55;
+    const minY = this.themeId === 'city' ? 0.45 : 0.2;
+    if (direction.y < minY) {
+      direction.y = minY + 0.1;
       direction.normalize();
     }
     const to = target.clone().add(direction.multiplyScalar(distance));
@@ -1358,28 +1949,140 @@ class TownScene implements Town {
   private bindPointer(): void {
     let down: { x: number; y: number } | null = null;
     const pointer = new Vector2();
-    const hitDistrict = (e: PointerEvent): string | null => {
+    interface Hit {
+      readonly obj: Object3D;
+      readonly data: Record<string, unknown>;
+    }
+    const hitAt = (e: PointerEvent): Hit | null => {
       const r = this.canvas.getBoundingClientRect();
       pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       this.raycaster.setFromCamera(pointer, this.camera);
-      const groups = [...this.districts.values()].map((v) => v.group);
-      const hit = this.raycaster.intersectObjects(groups, true)[0];
-      let o: Object3D | null = hit ? hit.object : null;
-      while (o && typeof o.userData['district'] !== 'string') o = o.parent;
-      return o ? (o.userData['district'] as string) : null;
+      for (const hit of this.raycaster.intersectObject(this.world, true)) {
+        let o: Object3D | null = hit.object;
+        while (o && o !== this.world) {
+          if (typeof o.userData['pick'] === 'string') {
+            // A hitbox stands in for the thing it belongs to.
+            const owner =
+              o instanceof Mesh && o.material === PROXY && o.parent?.userData['pick'] === o.userData['pick']
+                ? o.parent
+                : o;
+            return { obj: owner, data: o.userData };
+          }
+          if (typeof o.userData['district'] === 'string' && o.parent === this.world)
+            return { obj: o, data: o.userData };
+          o = o.parent;
+        }
+      }
+      return null;
     };
     this.canvas.addEventListener('pointerdown', (e) => {
       down = { x: e.clientX, y: e.clientY };
     });
     this.canvas.addEventListener('pointerup', (e) => {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-      const code = hitDistrict(e);
-      if (code !== null) this.options.onSelect(code);
+      const hit = hitAt(e);
+      if (!hit) return;
+      const kind = hit.data['pick'];
+      const district = typeof hit.data['district'] === 'string' ? hit.data['district'] : '';
+      if (typeof kind === 'string') {
+        const index = Number(hit.data['index'] ?? 0);
+        this.react(hit.obj, kind as PickKind, district, index);
+        const v = hit.obj.getWorldPosition(new Vector3()).project(this.camera);
+        this.options.onPick?.({
+          kind: kind as PickKind,
+          district,
+          index,
+          x: ((v.x + 1) / 2) * this.canvas.clientWidth,
+          y: ((1 - v.y) / 2) * this.canvas.clientHeight,
+        });
+      } else if (district) this.options.onSelect(district);
     });
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.buttons) return;
-      this.canvas.style.cursor = hitDistrict(e) === null ? 'grab' : 'pointer';
+      this.canvas.style.cursor = hitAt(e) === null ? 'grab' : 'pointer';
     });
+  }
+
+  /** Visible answer to a click: the thing moves, and a few sparks fly. */
+  private react(obj: Object3D, kind: PickKind, district: string, index: number): void {
+    if (kind === 'bird') for (const b of this.birds) b.userData['boost'] = 2.5;
+    if (kind === 'van') obj.userData['pause'] = 2.2;
+    const before = this.reactions.find((r) => r.obj === obj);
+    if (before) {
+      obj.position.y = before.y;
+      obj.scale.setScalar(before.s);
+      this.reactions = this.reactions.filter((r) => r !== before);
+    }
+    if (this.options.reducedMotion) return;
+    this.reactions.push({
+      obj,
+      kind,
+      t: 0,
+      dur: kind === 'lamp' ? 1.4 : kind === 'bird' ? 0.1 : 0.9,
+      y: obj.position.y,
+      s: obj.scale.x,
+      district,
+      index,
+    });
+    this.sparkle(obj.getWorldPosition(new Vector3()).add(new Vector3(0, 0.6, 0)));
+  }
+
+  private animateReactions(dt: number): void {
+    for (let k = this.reactions.length - 1; k >= 0; k--) {
+      const r = this.reactions[k];
+      if (!r) continue;
+      r.t += dt;
+      const p = Math.min(1, r.t / r.dur);
+      const wave = Math.sin(p * Math.PI);
+      const o = r.obj;
+      switch (r.kind) {
+        case 'boat':
+          o.position.y += wave * 0.7;
+          o.rotation.z = Math.sin(r.t * 14) * 0.18 * (1 - p);
+          break;
+        case 'walker':
+          o.position.y += wave * 0.45;
+          o.rotation.y = r.t * 14;
+          break;
+        case 'van':
+          o.position.y += wave * 0.35;
+          break;
+        case 'lamp': {
+          const bulb = this.districts.get(r.district)?.lamps[r.index];
+          if (bulb) (bulb.material as MeshBasicMaterial).color.setScalar(Math.random() < 0.5 ? 0.25 : 3.2);
+          break;
+        }
+        case 'bird':
+          break;
+        default:
+          o.scale.setScalar(r.s * (1 + 0.35 * wave));
+          o.position.y = r.y + wave * 0.35;
+      }
+      if (p >= 1) {
+        if (r.kind === 'boat') o.rotation.z = 0;
+        if (r.kind === 'building' || r.kind === 'plot' || r.kind === 'site') {
+          o.scale.setScalar(r.s);
+          o.position.y = r.y;
+        }
+        if (r.kind === 'lamp') this.updateLights();
+        this.reactions.splice(k, 1);
+      }
+    }
+  }
+
+  private sparkle(at: Vector3): void {
+    const palette = [this.theme.accent, '#ffffff', this.theme.lamp].map(color);
+    const p = this.particles;
+    for (let k = 0; k < 36; k++) {
+      const i = p.next;
+      p.next = (p.next + 1) % PARTICLES;
+      const v = new Vector3().randomDirection().multiplyScalar(1.2 + Math.random() * 1.2);
+      const c = pick(palette, Math.random);
+      p.position.set([at.x, at.y, at.z], i * 3);
+      p.velocity.set([v.x, v.y + 1.6, v.z], i * 3);
+      p.colour.set([c.r * 2.5, c.g * 2.5, c.b * 2.5], i * 3);
+      p.life[i] = 0.7 + Math.random() * 0.4;
+    }
   }
 
   /* ---------------- effects ---------------- */
@@ -1500,7 +2203,8 @@ class TownScene implements Town {
       if (ripple.position.x > W / 2 + 4.5) ripple.position.x = -W / 2 - 4.5;
       (ripple.material as MeshBasicMaterial).opacity = 0.15 + 0.25 * Math.abs(Math.sin(t + ripple.position.z));
     }
-    const floats = this.theme.carrier === 'boat';
+    const floats = ['boat', 'sub', 'airship'].includes(this.theme.carrier);
+    for (const s of this.swayers) s.rotation.z = Math.sin(t * 0.9 + (s.userData['sway'] as number)) * 0.18;
     for (const view of this.districts.values()) {
       for (const boat of view.boats) {
         const u = boat.userData as { home: Vector3; ph: number; arriving: boolean };
@@ -1513,6 +2217,7 @@ class TownScene implements Town {
         }
         boat.position.y = u.home.y + (floats ? Math.sin(t * 1.6 + u.ph) * 0.05 : 0);
         boat.rotation.x = floats ? Math.sin(t * 1.3 + u.ph) * 0.05 : 0;
+        for (const c of boat.children) if (c.userData['spin'] === true) c.rotation.x += dt * 9;
       }
       for (const p of view.walkers) {
         if (!p.visible) continue;
@@ -1534,6 +2239,7 @@ class TownScene implements Town {
       view.lanterns.rotation.y += dt * 0.05;
       view.decor.traverse((o) => {
         if (o.userData['jet'] === true) o.scale.setScalar(0.85 + Math.abs(Math.sin(t * 4 + o.id)) * 0.3);
+        if (o.userData['spin'] === true) o.rotation.y += dt * 1.6;
       });
       view.mist?.children.forEach((m, k) => {
         m.position.x = k * 1.1 + Math.sin(t * 0.3 + k) * 0.6;
@@ -1563,7 +2269,9 @@ class TownScene implements Town {
       const w = x1 - x0;
       const d = z1 - z0;
       const perimeter = 2 * (w + d);
-      v.s = (v.s + v.direction * v.speed * dt * 4 + 1) % 1;
+      const pause = (v.mesh.userData['pause'] as number | undefined) ?? 0;
+      if (pause > 0) v.mesh.userData['pause'] = pause - dt;
+      else v.s = (v.s + v.direction * v.speed * dt * 4 + 1) % 1;
       let s = v.s * perimeter;
       let x: number;
       let z: number;
@@ -1574,19 +2282,23 @@ class TownScene implements Town {
       else [x, z, angle] = [x0, z1 - (s - w), Math.PI / 2];
       const lane = 0.32 * v.direction;
       const horizontal = angle === 0 || angle === Math.PI;
-      v.mesh.position.set(horizontal ? x : x + lane, 0.08, horizontal ? z + lane : z);
+      v.mesh.position.set(horizontal ? x : x + lane, this.vanY(), horizontal ? z + lane : z);
       v.mesh.rotation.y = v.direction < 0 ? angle + Math.PI : angle;
     }
     for (const b of this.birds) {
-      const u = b.userData as { r: number; h: number; s: number; sp: number };
-      u.s += u.sp * dt;
-      b.position.set(Math.cos(u.s) * u.r, u.h + Math.sin(u.s * 3) * 0.6, Math.sin(u.s) * u.r * 0.8);
+      const u = b.userData as { r: number; h: number; s: number; sp: number; boost?: number };
+      const boost = Math.max(0, u.boost ?? 0);
+      if (boost > 0) u.boost = boost - dt;
+      const wave = Math.sin(Math.min(1, boost / 2.5) * Math.PI);
+      u.s += u.sp * dt * (1 + boost * 2);
+      const r = u.r * (1 + 0.35 * wave);
+      b.position.set(Math.cos(u.s) * r, u.h + wave * 3 + Math.sin(u.s * 3) * 0.6, Math.sin(u.s) * r * 0.8);
       b.rotation.y = -u.s;
       const flap = Math.sin(t * 9 + u.r) * 0.6;
       const [left, right] = b.children;
       if (left) left.rotation.x = flap;
       if (right) right.rotation.x = -flap;
-      b.visible = this.night < 0.7;
+      b.visible = this.themeId === 'deep' || this.night < 0.7;
     }
     for (const c of this.clouds) {
       c.position.x += (c.userData['speed'] as number) * dt;
@@ -1595,14 +2307,22 @@ class TownScene implements Town {
     if (this.weather.visible) {
       const a = this.weather.geometry.getAttribute('position');
       const snow = this.theme.weather === 'snow';
+      const bubbles = this.theme.weather === 'bubbles';
+      const gust = 1 + this.stormLevel * 4;
       for (let k = 0; k < a.count; k++) {
-        if (snow) {
+        if (bubbles) {
+          let y = a.getY(k) + dt * (0.8 + (k % 4) * 0.3) * gust;
+          if (y > 30) y = 0;
+          a.setY(k, y);
+          a.setX(k, a.getX(k) + Math.sin(t * 2 + k) * 0.004 + dt * this.stormLevel * 3);
+          if (a.getX(k) > 40) a.setX(k, -40);
+        } else if (snow) {
           let y = a.getY(k) - dt * (1.2 + (k % 5) * 0.2);
           if (y < 0) y = 30;
           a.setY(k, y);
           a.setX(k, a.getX(k) + Math.sin(t + k) * 0.003);
         } else {
-          let x = a.getX(k) + dt * (2 + (k % 4));
+          let x = a.getX(k) + dt * (2 + (k % 4)) * gust;
           if (x > 40) x = -40;
           a.setX(k, x);
         }
@@ -1627,6 +2347,7 @@ class TownScene implements Town {
     }
     this.smoke.count = n;
     this.smoke.instanceMatrix.needsUpdate = true;
+    this.animateReactions(dt);
   }
 }
 

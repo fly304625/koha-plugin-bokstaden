@@ -18,10 +18,10 @@ flowchart LR
     Priv["Privacy (tröskelvärden, HMAC-pseudonymer)"]
     Cache["Koha::Caches (60 s)"]
     DB[("Kohas databas: endast läsfrågor\n+ pluginens tabeller")]
-    Cron["cronjob_nightly: gallring"]
+    Cron["cronjob_nightly: speldag, gallring"]
   end
   Tool --> Static
-  Store -- "GET /world (JSON)" --> API --> Svc --> Cache
+  Store -- "GET /world, POST-handlingar (JSON)" --> API --> Svc --> Cache
   Svc --> Priv
   Svc --> DB
   Cron --> DB
@@ -33,6 +33,10 @@ flowchart LR
 |---|---|---|
 | `Bokstaden.pm` | Pluginens ingång: metadata, `install`/`upgrade`/`uninstall`, `tool`, `configure`, `api_routes`, `api_namespace`, `static_routes`, `cronjob_nightly` | Tunn; ingen affärslogik |
 | `Bokstaden::Controller::World` | REST-kontroller (Mojolicious + OpenAPI) | Validerar indata, anropar tjänsten, returnerar JSON |
+| `Bokstaden::Controller::Game` | REST-kontroller för spelets handlingar och tack | Kontrollerar CSRF, hittar filialen den anställda är inloggad på, översätter avslag till 400/403/409/429 |
+| `Bokstaden::Rules` | Spelets regler utan databas: byggnader, inkomst, uppdrag, stormar | Rena funktioner och konstanter; enhetstestade |
+| `Bokstaden::Game` | Tillämpar reglerna på pluginens tabeller: speldagen, ögonblicksbilden, handlingarna | En transaktion per handling; villkorade uppdateringar så att resurser aldrig blir negativa |
+| `Bokstaden::Town` | Tack: antal per dag, regeln "en gång per dag" på servern | Sparar ingen avsändare; se integritet |
 | `Bokstaden::Service::World` | Bygger världsmodellen från aggregat | Rena funktioner där det går; databaskopplingen injiceras för testbarhet |
 | `Bokstaden::Metrics::*` | En modul per mätvärde (väntande reservationer, försenade lån, aktivitet …) | Returnerar antal per filial; granskad SQL med platshållare |
 | `Bokstaden::Privacy` | Undertryckning av små tal, HMAC-pseudonymer, gallringsregler | Enda modulen som får hantera personalens identiteter |
@@ -44,7 +48,7 @@ flowchart LR
 - **Verktygssida**: `plugins/run.pl?class=…&method=tool` visar en minimal sida som laddar det paketerade gränssnittet från `static_routes`.
 - **REST-API**: `api_routes` + `api_namespace = 'bokstaden'` → `/api/v1/contrib/bokstaden/world`. Behörighet via `x-koha-authorization` (åtkomst till personalgränssnittet: `catalogue`). Konfigurationsändpunkter kräver behörigheten `plugins: configure`.
 - **CSRF**: alla formulär som ändrar läge använder `op=cud-…` och `[% INCLUDE 'csrf-token.inc' %]`; pluginets skrivande REST-vägar kontrollerar sessionens CSRF-token själva, eftersom Kohas REST-API inte gör det (se API nedan).
-- **Nattjobb**: `cronjob_nightly` gallrar data som är äldre än den konfigurerade lagringstiden.
+- **Nattjobb**: `cronjob_nightly` startar speldagen (inkomst, uppdrag, veckans storm), raderar tidigare dagars tackmärken och gallrar data som är äldre än den konfigurerade lagringstiden.
 
 ## Datamodell (pluginens tabeller)
 
@@ -53,21 +57,32 @@ Alla tabeller skapas med `get_qualified_table_name()` och tas bort vid avinstall
 | Tabell | Syfte | Personuppgifter? |
 |---|---|---|
 | `daily` | Aggregat per filial och dag (endast antal) | Nej (filialnivå; små tal undertrycks i utdata) |
-| `quest_state` | Uppdragsframsteg per filial/lag | Nej |
-| `town` | Kosmetiska förbättringar, upplåsta monument | Nej |
-| `wallet` | Lagets mynt per filial: summor intjänade och använda | Nej |
-| `decor` | Utsmyckningar per filial och tomt | Nej |
+| `town` | Upplåsningar för hela staden | Nej |
+| `stock` | Resurser per filiallag (summor), lyktgata, verkstaden använd i dag | Nej |
+| `plot` | Tomter per filial: byggplats eller byggnad | Nej |
+| `helper` | Filialer som hjälpt till att bygga en gemensam byggnad | Nej |
+| `task` | Dagens uppdrag per filial: startvärde, mål, klart | Nej |
+| `storm` | En rad per vecka: slag, mål, damm, utfall, belöning, kapitel | Nej |
+| `season` | Säsongsnummer, start, stadsnivå, stormar som hållits tillbaka | Nej |
 | `thanks` | Mottagna tack per filial och dag; avsändaren sparas inte | Nej |
+| `thanks_key`, `thanks_mark` | Dagens slumpnyckel och nyckelade märken för regeln "ett tack per dag"; raderas när dagen byts | Nej (se integritet) |
 | `player` | **Endast personligt läge**: HMAC-pseudonym, räknare, samtyckesflagga | Ja (pseudonymt) — skapas först när personligt läge aktiveras |
+
+Version 0.0.4 flyttar utsmyckningarna från 0.0.3 till byggda tomter (bänk och blomsterrabatt blir en lästrädgård), gör var tionde mynt till 1 gnista och tar bort `quest_state`, `wallet` och `decor`.
 
 ## API (v1)
 
 | Metod | Sökväg | Behörighet | Syfte |
 |---|---|---|---|
 | GET | `/world` | `catalogue` | Aktuell stad: stadsdelar, mätvärden, uppdrag, kosmetiskt läge |
-| POST | `/decor` | `catalogue` | Bygg en utsmyckning i kvarteret för den filial du är inloggad på, betald med lagets mynt |
-| DELETE | `/decor/{slot}` | `catalogue` | Töm en tomt i det egna kvarteret (inga mynt tillbaka) |
-| POST | `/thanks` | `catalogue` | Tacka ett annat filiallag; avsändaren sparas inte |
+| POST | `/build` | `catalogue` | Bygg på en tomt i det egna kvarteret eller påbörja en gemensam byggnad |
+| POST | `/contribute` | `catalogue` | Hjälp till att bygga en gemensam byggnad (rådhuset) |
+| POST | `/lamp-street` | `catalogue` | Tänd lyktgatan: en tomt till |
+| POST | `/convert` | `catalogue` | Verkstad: 3 av den största resursen till 1 gnista, en gång om dagen |
+| POST | `/gift` | `catalogue` | Bro: ge 10 av den största resursen till grannfilialen |
+| POST | `/dam` | `catalogue` | Lägg 10 av den största resursen i veckans damm |
+| POST | `/storm` | `catalogue` | Fyr: välj vilken av de två förutsagda stormarna staden möter |
+| POST | `/thanks` | `catalogue` | Tacka ett annat filiallag, en gång per dag och session; avsändaren sparas inte |
 | GET | `/quests` | `catalogue` | Aktiva uppdrag med framsteg |
 | GET | `/me` | `catalogue` | Endast personligt läge: egna framsteg (404 när avstängt) |
 | PUT | `/me/preferences` | `catalogue` | Endast personligt läge: tema, reducerad rörelse, avregistrering |

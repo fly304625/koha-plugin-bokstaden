@@ -22,15 +22,16 @@ describe('themes', () => {
   });
 
   it('recognises theme ids', () => {
-    expect(isThemeId('winter')).toBe(true);
+    expect(isThemeId('dunes')).toBe(true);
+    expect(isThemeId('winter')).toBe(false);
     expect(isThemeId('jungle')).toBe(false);
     expect(isThemeId(undefined)).toBe(false);
   });
 
   it.each([
-    ['neon', 'winter', 'neon'],
-    [null, 'winter', 'winter'],
-    ['bogus', 'desert', 'desert'],
+    ['deep', 'sky', 'deep'],
+    [null, 'sky', 'sky'],
+    ['bogus', 'dunes', 'dunes'],
     [null, 'bogus', DEFAULT_THEME],
     [undefined, undefined, DEFAULT_THEME],
   ])('personal %s and library %s resolve to %s', (personal, library, expected) => {

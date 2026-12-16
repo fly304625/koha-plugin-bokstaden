@@ -9,10 +9,8 @@ use List::Util qw(max sum0);
 use POSIX      qw(mktime strftime);
 
 use Koha::Plugin::Bokstaden::Privacy qw(suppress_count light_level);
-use Koha::Plugin::Bokstaden::Quests;
-use Koha::Plugin::Bokstaden::Town;
 
-use constant SCHEMA_VERSION => 1;
+use constant SCHEMA_VERSION => 2;
 
 =head1 NAME
 
@@ -35,11 +33,12 @@ coarse levels and quest statuses.
 
 =head1 METHODS
 
-=head2 new( metrics =E<gt> $metrics, config =E<gt> $config, [ town =E<gt> $town ], [ now =E<gt> sub { time } ] )
+=head2 new( metrics =E<gt> $metrics, config =E<gt> $config, [ game =E<gt> $game ], [ town =E<gt> $town ], [ now =E<gt> sub { time } ] )
 
-With a C<town> (L<Koha::Plugin::Bokstaden::Town>), quests done
-today are recorded and each district gets its coins, decorations and the
-thanks of the last 7 days. Without one these are empty.
+With a C<game> (L<Koha::Plugin::Bokstaden::Game>) the town gets
+its season, storm, resources, plots and tasks; with a C<town>
+(L<Koha::Plugin::Bokstaden::Town>) each district gets the
+thanks of the last 7 days. Without them these are empty.
 
 =cut
 
@@ -53,6 +52,7 @@ sub new {
     return bless {
         metrics => $args{metrics},
         config  => $args{config},
+        game    => $args{game},
         town    => $args{town},
         now     => $args{now} // sub {time},
     }, $class;
@@ -78,18 +78,17 @@ sub build {
     my $holds    = $metrics->holds_waiting(older_than => _local_ts($now - $days * 86_400));
     my $overdues = $metrics->overdues(now => _local_ts($now));
 
+    my $pull    = $metrics->holds_to_pull;
+    my $transit = $metrics->in_transit;
+
     my %total_activity = map { $_->{code} => sum0(values %{$activity->{$_->{code}} // {}}) } @{$branches};
     my $max_activity   = max(0, values %total_activity);
-    my $quests         = Koha::Plugin::Bokstaden::Quests->built_in;
 
     my @districts;
     for my $branch (@{$branches}) {
         my $code = $branch->{code};
         my $act  = $activity->{$code} // {};
         my $hold = $holds->{$code}    // {waiting => 0, old => 0};
-        my $over = $overdues->{$code} // 0;
-
-        my %raw = (activity_total => $total_activity{$code}, holds_waiting_old => $hold->{old}, overdues => $over,);
 
         push @districts,
             {
@@ -97,45 +96,70 @@ sub build {
             name     => $branch->{name},
             activity => {map { $_ => suppress_count($act->{$_} // 0, $k) } qw(issue renew return localuse)},
             holds    => {waiting => suppress_count($hold->{waiting}, $k), old => suppress_count($hold->{old}, $k),},
-            overdues => suppress_count($over, $k),
+            overdues => suppress_count($overdues->{$code} // 0, $k),
+            pending  => suppress_count($pull->{$code}     // 0, $k),
+            transit  => suppress_count($transit->{$code}  // 0, $k),
             light    => light_level($total_activity{$code}, $max_activity, $k),
             rust     => $hold->{waiting} ? _quarter($hold->{old} / $hold->{waiting}) : 0,
-            quests   =>
-                [map { Koha::Plugin::Bokstaden::Quests->evaluate($_, $raw{$_->{metric}}) } @{$quests}],
             };
     }
 
-    $self->_add_town(\@districts, substr($today, 0, 10), _day_before($now, 6));
+    my $thanks = $self->{town} ? $self->{town}->thanks_since(_day_before($now, 6)) : {};
+    $_->{thanks} = 0 + ($thanks->{$_->{code}} // 0) for @districts;
+
+    my $game = $self->_game_state;
+    for my $d (@districts) {
+        my $mine = $game->{branches}{$d->{code}} // _no_game();
+        $d->{$_} = $mine->{$_} for keys %{$mine};
+    }
 
     return {
         schema_version => SCHEMA_VERSION,
         generated_at   => strftime('%Y-%m-%dT%H:%M:%SZ', gmtime $now),
         mode           => 'team',
         k              => $k,
+        holds_days     => $days,
+        season         => $game->{season},
+        day            => $game->{day},
+        storm          => $game->{storm},
+        last_storm     => $game->{last_storm},
+        catalog        => $game->{catalog},
+        slots          => $game->{slots},
         districts      => \@districts,
-        catalog        => Koha::Plugin::Bokstaden::Town->catalog,
-        slots          => Koha::Plugin::Bokstaden::Town->SLOTS,
     };
 }
 
-sub _add_town {
-    my ($self, $districts, $today, $week_start) = @_;
+sub _game_state {
+    my ($self) = @_;
 
-    my $town = $self->{town};
-    my ($coins, $decor, $thanks) = ({}, {}, {});
-    if ($town) {
-        $town->record_quests($today, {map { $_->{code} => $_->{quests} } @{$districts}});
-        $coins  = $town->balances;
-        $decor  = $town->decorations;
-        $thanks = $town->thanks_since($week_start);
+    my $game = $self->{game};
+    if ($game) {
+        $game->tick;
+        return $game->snapshot;
     }
+    return {
+        season     => {number => 1, week => 1, weeks => 12, city_level => 1, wins => 0},
+        day        => 0,
+        storm      => {kind => undef, progress => 0, dam => 0, shares => {}, choice => []},
+        last_storm => undef,
+        catalog    => [],
+        slots      => 0,
+        branches   => {},
+    };
+}
 
-    for my $d (@{$districts}) {
-        $d->{coins}  = 0 + ($coins->{$d->{code}} // 0);
-        $d->{decor}  = $decor->{$d->{code}} // [];
-        $d->{thanks} = 0 + ($thanks->{$d->{code}} // 0);
-    }
-    return;
+sub _no_game {
+    return {
+        stock       => {light => 0, bricks => 0, cargo => 0, sparks => 0},
+        cap         => undef,
+        lamp_street => 0,
+        workshop    => 0,
+        bridge      => 0,
+        plots       => [],
+        tasks       => [],
+        income      => undef,
+        neighbour   => undef,
+    };
 }
 
 # Local date (YYYY-MM-DD) $n days before the day of $epoch.

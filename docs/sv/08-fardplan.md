@@ -14,8 +14,8 @@ Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd,
 ## Fas 1 — MVP: lagets stad (6–8 veckor)
 
 - Mätvärden: aktivitet per filial och dag, väntande reservationer (+ ålder), försenade lån
-- Uppdrag: 3 inbyggda uppdragstyper, nivå filial
-- 3D-nattstad + fullständig 2D-/textvy, tangentbordsstyrning, reducerad rörelse
+- Stadsspelet (i 0.0.4): resurser från verkligt arbete, 4 slags dagliga uppdrag med länkar in i Koha, byggnader, ett gemensamt rådhus, veckostormar med mjuka insatser, säsonger och kapitel i berättelsen
+- 3D-stad i fyra världar + fullständig 2D-/textvy, tangentbordsstyrning, reducerad rörelse
 - Konfigurationssida med säkra standardvärden; gallring via `cronjob_nightly`
 - Språk: en, sv, uk
 - Säkerhetsgranskning, tillgänglighetsgranskning, prestandatest
@@ -29,7 +29,7 @@ Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd,
 - Uppdragspaket (JSON, schemavaliderade, utan SQL) och gränssnitt för import/export
 - Introduktionsuppdrag för nyanställda
 - Personligt självvyläge med alla skydd och mallar
-- Andra temat (nordisk vinterby)
+- Fler berättelsesäsonger för de fyra världarna (egna texter eller fria klassiker)
 - Weblate för översättningar
 - **v0.5.0**
 
