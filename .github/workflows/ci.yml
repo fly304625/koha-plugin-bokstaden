@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Action versions are pinned to commit SHAs automatically by Renovate
+# (helpers:pinGitHubActionDigests) after the repository is created.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  perl:
+    name: Perl lint and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq perltidy libperl-critic-perl libmodern-perl-perl \
+            libtest-exception-perl libdbd-sqlite3-perl
+      - run: ./scripts/check-tidy.sh
+      - run: perlcritic --profile .perlcriticrc Koha t
+      - run: prove -I. -r t/unit
+
+  frontend:
+    name: Frontend lint, tests and build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: ../scripts/check-no-external-urls.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-assets
+          path: |
+            Koha/Plugin/Bokstaden/assets
+            Koha/Plugin/Bokstaden/staticapi.json
+
+  compliance:
+    name: Docs parity, licensing, secrets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: ./scripts/check-docs-parity.sh
+      - uses: fsfe/reuse-action@v5
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  koha:
+    name: Koha ${{ matrix.koha-version }} (koha-testing-docker)
+    needs: [perl, frontend]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        koha-version: [main, stable, oldstable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-assets
+          path: Koha/Plugin/Bokstaden
+      - id: koha-version
+        uses: bywatersolutions/github-action-koha-get-version-by-label@v2
+        with:
+          version-label: ${{ matrix.koha-version }}
+      - name: Prepare koha-testing-docker
+        run: |
+          echo "KOHA_BRANCH=${{ steps.koha-version.outputs.current-branch-name }}" >> "$GITHUB_ENV"
+          echo "PLUGINS_DIR=$(pwd)/.." >> "$GITHUB_ENV"
+          echo "SYNC_REPO=$(pwd)/../kohaclone" >> "$GITHUB_ENV"
+          cd ..
+          git clone --branch "${{ steps.koha-version.outputs.current-branch-name }}" --single-branch --depth 1 \
+            https://github.com/Koha-Community/Koha.git kohaclone
+          git clone --depth 1 https://gitlab.com/koha-community/koha-testing-docker.git
+          cd koha-testing-docker && cp env/defaults.env .env && echo "$(pwd)/bin" >> "$GITHUB_PATH"
+      - name: Start Koha
+        run: |
+          cd ../koha-testing-docker
+          export LOCAL_USER_ID=$(id -u) KTD_HOME=$(pwd)
+          ktd --name bokstaden --plugins up -d
+          ktd --name bokstaden --wait-ready 180
+      - name: Run all plugin tests inside Koha
+        run: |
+          export KTD_HOME=$(pwd)/../koha-testing-docker
+          ktd --name bokstaden --shell --run "cd /kohadevbox/plugins/${GITHUB_REPOSITORY#*/} && PERL5LIB=\$PERL5LIB:. prove -r -s t/"
+      - name: Koha logs on failure
+        if: failure()
+        run: |
+          export KTD_HOME=$(pwd)/../koha-testing-docker
+          ktd --name bokstaden --shell --run "tail -100 /var/log/koha/kohadev/plack-intranet-error.log" || true
+      - name: Stop Koha
+        if: always()
+        run: |
+          export KTD_HOME=$(pwd)/../koha-testing-docker
+          ktd --name bokstaden down || true

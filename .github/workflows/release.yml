@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds the .kpz reproducibly from a tag, signs it with Sigstore (keyless),
+# attaches build provenance and a CycloneDX SBOM. The post-quantum ML-DSA-65
+# signature is added afterwards from the offline signing machine
+# (scripts/sign-mldsa.sh), see docs/en/05-cryptography.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag matches plugin version
+        run: |
+          v=$(perl -ne "print \$1 if /^our \\\$VERSION\\s*=\\s*'([^']+)'/" Koha/Plugin/Bokstaden.pm)
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} != plugin version $v"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cd frontend && npm ci --ignore-scripts && npm run build
+      - run: ./scripts/check-no-external-urls.sh
+      - name: Build .kpz (reproducible)
+        run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) ./scripts/build-kpz.sh dist
+      - name: SBOM (CycloneDX)
+        run: |
+          cd frontend
+          npx --yes @cyclonedx/cyclonedx-npm@4 --omit dev --output-file "../dist/bokstaden-${GITHUB_REF_NAME}.cdx.json"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign with Sigstore (keyless)
+        run: |
+          cd dist
+          cosign sign-blob --yes --bundle "bokstaden-${GITHUB_REF_NAME}.kpz.sigstore.json" "bokstaden-${GITHUB_REF_NAME}.kpz"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.kpz
+      - name: Draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --draft --title "Bokstaden ${GITHUB_REF_NAME}" \
+            --notes "Draft. Add the ML-DSA-65 signature (scripts/sign-mldsa.sh) before publishing." \
+            dist/*.kpz dist/*.kpz.sha256 dist/*.sigstore.json dist/*.cdx.json docs/keys/*.pub.pem

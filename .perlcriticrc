@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+severity = 3
+verbose  = 8
+
+# Koha style: Modern::Perl provides strict and warnings.
+[TestingAndDebugging::RequireUseStrict]
+equivalent_modules = Modern::Perl Mojo::Base
+[TestingAndDebugging::RequireUseWarnings]
+equivalent_modules = Modern::Perl Mojo::Base
+
+# Koha plugins use "use base" by convention.
+[-ClassHierarchies::ProhibitExplicitISA]
+[-Modules::RequireVersionVar]
+# POD sections follow Koha's layout, not the PBP template.
+[-Documentation::RequirePodSections]
+# Multi-line SQL strings are clearer than concatenation.
+[-ValuesAndExpressions::ProhibitImplicitNewlines]
+# Short anchored validation regexes do not benefit from /x.
+[-RegularExpressions::RequireExtendedFormatting]
+# Koha code uses "use constant".
+[-ValuesAndExpressions::ProhibitConstantPragma]

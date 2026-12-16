@@ -1,0 +1,19 @@
+[%#
+    SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+%]
+[% WRAPPER "wrapper-staff-tool-plugin.inc" method="tool" plugin_title="Bokstaden" %]
+    <link rel="stylesheet" href="[% static_base | html %]/app.css?v=[% version | uri %]" />
+
+    <main id="bokstaden-root"
+          class="bokstaden"
+          data-api-base="[% api_base | html %]"
+          data-static-base="[% static_base | html %]"
+          data-version="[% version | html %]">
+        <noscript>
+            <p>Bokstaden needs JavaScript. / Bokstaden kräver JavaScript.</p>
+        </noscript>
+    </main>
+
+    <script type="module" src="[% static_base | html %]/app.js?v=[% version | uri %]"></script>
+[% END %]

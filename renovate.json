@@ -1,0 +1,8 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "rangeStrategy": "pin",
+  "minimumReleaseAge": "7 days",
+  "vulnerabilityAlerts": { "enabled": true, "minimumReleaseAge": null },
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] }
+}

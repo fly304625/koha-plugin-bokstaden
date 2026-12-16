@@ -1,0 +1,64 @@
+[%#
+    SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+%]
+[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Bokstaden: configuration" %]
+    <h1>Bokstaden</h1>
+
+    <p>
+        Team mode is active: only per-branch totals are used. No data about individual staff members is stored.
+        <br />
+        <span lang="sv">Lagläget är aktivt: endast summor per filial används. Inga uppgifter om enskilda anställda lagras.</span>
+    </p>
+
+    [% IF errors.size %]
+        <div class="alert alert-warning" role="alert">
+            <ul>
+                [% FOREACH e IN errors %]
+                    <li>[% e.key | html %]: [% e.min | html %]–[% e.max | html %]</li>
+                [% END %]
+            </ul>
+        </div>
+    [% END %]
+
+    <form method="post">
+        <input type="hidden" name="class" value="[% CLASS | html %]" />
+        <input type="hidden" name="method" value="[% METHOD | html %]" />
+        <input type="hidden" name="op" value="cud-save" />
+        [% INCLUDE 'csrf-token.inc' %]
+
+        <fieldset class="rows">
+            <ol>
+                <li>
+                    <label for="k_threshold">Hide counts below / Dölj antal under:</label>
+                    <input type="number" id="k_threshold" name="k_threshold" min="3" max="50" required
+                           value="[% config.k_threshold | html %]" />
+                </li>
+                <li>
+                    <label for="holds_waiting_days">Hold is "old" after (days) / Reservation är "gammal" efter (dagar):</label>
+                    <input type="number" id="holds_waiting_days" name="holds_waiting_days" min="1" max="30" required
+                           value="[% config.holds_waiting_days | html %]" />
+                </li>
+                <li>
+                    <label for="retention_daily_days">Keep daily totals (days) / Spara dagliga summor (dagar):</label>
+                    <input type="number" id="retention_daily_days" name="retention_daily_days" min="30" max="1825" required
+                           value="[% config.retention_daily_days | html %]" />
+                </li>
+                <li>
+                    <label for="retention_personal_days">Keep personal counters (days) / Spara personliga räknare (dagar):</label>
+                    <input type="number" id="retention_personal_days" name="retention_personal_days" min="7" max="365" required
+                           value="[% config.retention_personal_days | html %]" />
+                </li>
+                <li>
+                    <label for="cache_seconds">Refresh interval (seconds) / Uppdateringsintervall (sekunder):</label>
+                    <input type="number" id="cache_seconds" name="cache_seconds" min="30" max="600" required
+                           value="[% config.cache_seconds | html %]" />
+                </li>
+            </ol>
+        </fieldset>
+
+        <fieldset class="action">
+            <input type="submit" class="btn btn-primary" value="Save / Spara" />
+        </fieldset>
+    </form>
+[% END %]

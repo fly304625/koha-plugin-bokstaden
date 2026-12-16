@@ -1,0 +1,59 @@
+# Bokstaden — ett spellager för Koha
+
+> **Arbetsnamn.** Kontrollera att namnet är ledigt (EUIPO, PRV, GitHub, CPAN) före första publika release — se [docs/sv/06-integritet-och-juridik.md](docs/sv/06-integritet-och-juridik.md#varumärken-och-namn).
+
+**Svenska** · [English](README.md)
+
+Bokstaden är en fri plugin med öppen källkod för bibliotekssystemet [Koha](https://koha-community.org). Den förvandlar det vardagliga biblioteksarbetet — utlån, återlämningar, reservationer, uppföljning av försenade lån, katalogisering, datastädning — till en levande 3D-stad som personalen bygger *tillsammans*.
+
+Varje filial är en stadsdel. Verklig aktivitet tänder ljusen. Reservationshyllan är hamnen. Brister i datakvaliteten syns som dimma som teamet skingrar. Uppdragen kommer från verkliga arbetsköer, inte från påhittade sysslor.
+
+Pluginen är byggd för europeiska folkbibliotek från första dagen: inbyggt integritetsskydd, lagspel som standard, inga externa nätverksanrop, tillgänglig även utan 3D och dokumenterad på svenska och engelska.
+
+## Status
+
+Pre-alfa. Förrådet innehåller just nu projektets grund: dokumentation, arkitekturbeslut, juridiska mallar och integritetsmallar, ett plugin-skelett och CI-flödet. Se [färdplanen](docs/sv/08-fardplan.md).
+
+## Principer
+
+1. **Laget först.** Standardläget innehåller inga uppgifter per person. Individuella vyer är frivilliga, visar bara den egna personen och kräver att biblioteket bekräftar sina egna juridiska kontroller.
+2. **Endast läsning, minimalt.** Pluginen läser aggregat från Koha. I personalläget läser den aldrig titlar, låntagares identitet eller lånehistorik.
+3. **Inget lämnar servern.** Inga CDN:er, ingen telemetri, inga typsnitt från tredje part, ingen "ring hem"-funktion.
+4. **Tillgänglig som standard.** En fullständig 2D-/textvy, tangentbordsstyrning och stöd för reducerad rörelse ingår i kärnan.
+5. **Kryptoflexibel och kvantmedveten.** Där kryptografi används är algoritmerna versionerade och utbytbara; releaser har en kvantsäker signatur bredvid den klassiska.
+6. **Kvalitet är en funktion.** Strikt lintning, tester i riktig Koha (koha-testing-docker), signerade releaser, SBOM, reproducerbara byggen.
+
+## Dokumentation
+
+| Ämne | Svenska | English |
+|---|---|---|
+| Vision | [01-vision](docs/sv/01-vision.md) | [01-vision](docs/en/01-vision.md) |
+| Speldesign | [02-speldesign](docs/sv/02-speldesign.md) | [02-game-design](docs/en/02-game-design.md) |
+| Arkitektur | [03-arkitektur](docs/sv/03-arkitektur.md) | [03-architecture](docs/en/03-architecture.md) |
+| Säkerhet | [04-sakerhet](docs/sv/04-sakerhet.md) | [04-security](docs/en/04-security.md) |
+| Kryptografi och PQC | [05-kryptografi](docs/sv/05-kryptografi.md) | [05-cryptography](docs/en/05-cryptography.md) |
+| Integritet och juridik | [06-integritet-och-juridik](docs/sv/06-integritet-och-juridik.md) | [06-privacy-and-legal](docs/en/06-privacy-and-legal.md) |
+| Kvalitet | [07-kvalitet](docs/sv/07-kvalitet.md) | [07-quality](docs/en/07-quality.md) |
+| Färdplan | [08-fardplan](docs/sv/08-fardplan.md) | [08-roadmap](docs/en/08-roadmap.md) |
+| Idéer | [09-ideer](docs/sv/09-ideer.md) | [09-ideas](docs/en/09-ideas.md) |
+| Mallar för bibliotek | [mallar](docs/sv/mallar.md) | [templates](docs/en/templates.md) |
+| Beslut (ADR) | [docs/adr](docs/adr/) | [docs/adr](docs/adr/) |
+
+## Installation (efter första release)
+
+1. Aktivera plugins i `koha-conf.xml` (`<enable_plugins>1</enable_plugins>`) och systeminställningen `UseKohaPlugins`.
+2. Ladda ner `.kpz` från GitHub-releasen och **verifiera signaturerna** (se [docs/sv/05-kryptografi.md](docs/sv/05-kryptografi.md#verifiera-en-release)).
+3. Ladda upp den under *Administration → Hantera plugins*.
+4. Läs [mallarna för bibliotek](docs/sv/mallar.md) innan du aktiverar något utöver lagläget.
+
+Koha-versioner som stöds: de versioner som Koha-gemenskapen underhåller vid releasetillfället (för närvarande 24.11 och senare). CI-matrisen är den gällande källan.
+
+## Bidra
+
+Se [CONTRIBUTING.md](CONTRIBUTING.md). Säkerhetsproblem: [SECURITY.md](SECURITY.md) — öppna inte publika ärenden om sårbarheter.
+
+## Licens
+
+GPL-3.0-or-later, samma som Koha. Se [LICENSE](LICENSE). Komponenter från tredje part och deras licenser finns i SBOM som bifogas varje release.
+
+"Koha" används beskrivande enligt [Kohas policy för varumärkesanvändning](https://koha-community.org/?p=3144). Bokstaden är en plugin från gemenskapen och ingen officiell Koha-produkt.

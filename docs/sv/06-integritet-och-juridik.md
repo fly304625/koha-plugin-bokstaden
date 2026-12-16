@@ -1,0 +1,87 @@
+# 6. Integritet och juridik
+
+> **Ingen juridisk rådgivning.** Dokumentet beskriver projektets analys och designval. Varje bibliotek som installerar Bokstaden ansvarar för sin egen juridiska bedömning. Mallar finns i [mallar.md](mallar.md).
+
+## Roller
+
+| Part | Roll |
+|---|---|
+| Biblioteket (kommun, lärosäte …) | **Personuppgiftsansvarig** för allt som behandlas i dess Koha |
+| Bokstaden-projektet | Upphov till programvaran. Behandlar **inga** personuppgifter: ingen drift, ingen telemetri, ingen supportåtkomst som standard. Därför **inte** personuppgiftsbiträde |
+| Ett företag som säljer drift/support för Bokstaden | Eventuellt personuppgiftsbiträde enligt eget avtal med biblioteket — utanför projektet |
+
+## Licens
+
+- **GPL-3.0-or-later**, samma som Koha. Pluginen laddar Kohas Perl-moduler, så en GPL-kompatibel licens krävs i praktiken.
+- Varje fil har ett SPDX-huvud; förrådet följer [REUSE](https://reuse.software) (kontrolleras i CI).
+- Beroenden måste vara kompatibla med GPL-3.0 (MIT, BSD, Apache-2.0, LGPL, OFL för typsnitt). CI avvisar okända eller inkompatibla licenser i SBOM.
+- Bidrag tas emot enligt **Developer Certificate of Origin** (`Signed-off-by`), utan CLA.
+- AI-assisterade bidrag välkomnas men måste granskas av en människa som kan stå för dem enligt DCO; genererad kod får inte återge tredjepartskod med inkompatibel licens.
+
+## Varumärken och namn
+
+- "Koha" är ett varumärke som förvaltas av Horowhenua Library Trust. Policyn tillåter beskrivande användning. Vi skriver "för Koha"/"ett spellager för Koha" och sätter aldrig "Koha" först i produktnamn eller logotyp.
+- "Bokstaden" är ett arbetsnamn. Före v1.0: sök hos EUIPO, i PRV:s databas, på GitHub, CPAN och npm; registrera domänen; överväg att inte registrera något varumärke alls (gemenskapsprojekt) men håll namnet konsekvent.
+
+## GDPR — personalens uppgifter
+
+### Lagläge (standard)
+
+Endast aggregat per filial läses och lagras (t.ex. "Filial A: 143 utlån i dag"). För de flesta filialer är detta inte personuppgifter. **Gränsfall:** på en filial med en enda anställd blir filialens siffror i praktiken personliga. Åtgärder: undertryckning av små tal (k = 5) i uppdelningar, och konfigurationssidan varnar när en filial har mycket få aktiva personalkonton.
+
+### Personligt läge (frivilligt)
+
+När läget är aktiverat räknar pluginen åtgärder per anställd. Det är personuppgifter och — i en anställning — kan det vara **övervakning av anställda**. Inbyggda skydd:
+
+- endast självvy; ingen, inte heller administratörer, ser någon annans räknare i gränssnittet;
+- pseudonymiserad lagring (HMAC med nyckel utanför databasen där det går);
+- kort lagringstid (90 dagar som standard);
+- varje anställd kan när som helst avregistrera sig utan konsekvenser;
+- topplistan är tekniskt låst tills en administratör intygar att stegen nedan är gjorda.
+
+### Vad ett svenskt bibliotek måste göra före personligt läge (checklista, se mallar)
+
+1. **Rättslig grund och ändamål** — oftast berättigat intresse eller uppgift av allmänt intresse; samtycke är svagt i anställningsförhållanden på grund av beroendeställningen.
+2. **Konsekvensbedömning** (GDPR art. 35) — systematisk övervakning av anställda är ett typiskt fall i IMY:s förteckning; gör den innan aktivering.
+3. **Information till personalen** (GDPR art. 13).
+4. **Medbestämmande** — enligt medbestämmandelagen (MBL 11 och 19 §§) är införandet av system som övervakar eller följer upp anställda normalt en fråga för information och förhandling med de fackliga organisationerna *innan* beslut fattas.
+5. **Arbetsmiljö** — Arbetsmiljöverkets regler om organisatorisk och social arbetsmiljö: spelifiering får inte skapa stress eller ohälsosam konkurrens.
+6. **Offentlighetsprincipen** — uppgifter som lagras i en svensk myndighets system kan bli allmänna handlingar enligt tryckfrihetsförordningen. Poäng per person skulle i princip kunna begäras ut av allmänheten. Ytterligare ett skäl för lagläge, kort lagringstid och pseudonymisering.
+
+IMY har angett att kamerabevakning som syftar till att kontrollera hur anställda *presterar* normalt inte är tillåten; samma resonemang kommer sannolikt att tillämpas på digital prestationsuppföljning. **Rekommendation som följer med pluginen: använd lagläget.**
+
+## Låntagaruppgifter (fas 3, "lästrädgård" i OPAC)
+
+- I Sverige gäller sekretess i biblioteksverksamhet för uppgifter i register om en enskilds lån, reservationer och användning av informationsteknik (offentlighets- och sekretesslagen, OSL 40 kap. 3 §). Liknande skydd finns i andra länder.
+- Designregler: strikt frivilligt; beräknas endast för den inloggade låntagaren; inget visas för personal eller andra låntagare; inga titlar i delade eller aggregerade utdata; följer Kohas anonymiseringsinställningar (`OPACPrivacy`, låntagarens integritetsval).
+- Barn: i Sverige är åldersgränsen för samtycke till informationssamhällets tjänster enligt GDPR 13 år. Deltagande för barn under 13 år hanteras i bibliotekets egen process; funktionen är avstängd för låntagarkategorier som biblioteket markerar som barn, om den inte uttryckligen aktiveras.
+
+## Tillgänglighetslagstiftning
+
+Folkbibliotek i Sverige omfattas av lagen om tillgänglighet till digital offentlig service (DOS-lagen, som genomför EU-direktiv 2016/2102, teknisk standard EN 301 549). Intranät har vissa undantag, men nya intranät- och extranättjänster förväntas uppfylla kraven. Bokstaden siktar på WCAG 2.2 AA så att inget bibliotek behöver diskutera undantag.
+
+## Anrop till tredje part och IP-adresser
+
+Att ladda typsnitt eller skript från tredjepartsservrar skickar besökarens IP-adress till dem. En tysk domstol (LG München, 20 januari 2022, 3 O 17493/20) bedömde detta som olagligt utan rättslig grund i Google Fonts-målet. Bokstaden paketerar allt; CI fallerar vid externa adresser.
+
+## EU:s cyberresiliensförordning (CRA)
+
+- Fri programvara med öppen källkod som inte tjänas pengar på och utvecklas utanför kommersiell verksamhet ligger **utanför** CRA.
+- Om en organisation varaktigt stöder projektet för andras kommersiella användning kan den bli **förvaltare av programvara med öppen källkod** (lätta skyldigheter; rapportering för förvaltare från den 11 december 2027).
+- Om någon **tjänar pengar på** själva pluginen (betalda licenser, funktioner endast mot betalning, betalning för produkten) är den parten sannolikt **tillverkare**, med skyldighet att rapportera sårbarheter och incidenter redan från den 11 september 2026 och fullständiga skyldigheter från den 11 december 2027.
+- Projektets policy: pluginen säljs aldrig; betaltjänster (installation, drift, egna uppdrag) erbjuds i så fall separat av tjänsteleverantörer. Oavsett rättslig ställning följer vi redan CRA-liknande rutiner: SECURITY.md, samordnat offentliggörande, SBOM, definierad supportperiod (varje mindre version stöds till nästa mindre version + 6 månader), kostnadsfria säkerhetsuppdateringar.
+
+## Offentlig upphandling (information till tjänsteleverantörer)
+
+Pluginen är gratis. Betalda tjänster runt den (installation, drift, utveckling) som säljs till svenska offentliga organ kan omfattas av lagen om offentlig upphandling (LOU) beroende på tröskelvärden; det är en fråga för köparen och leverantören, inte för projektet.
+
+## Källor
+
+- Kohas policy för varumärkesanvändning — https://koha-community.org/?p=3144
+- OSL 40 kap. 3 § — https://lagen.nu/2009:400
+- DOS-lagen (SFS 2018:1937) — https://lagen.nu/2018:1937
+- IMY, kamerabevakning av anställda — https://www.imy.se/en/organisations/camera-surveillance/videosurveillance-of-employees/
+- Europeiska kommissionen, CRA och öppen källkod — https://digital-strategy.ec.europa.eu/en/policies/cra-open-source
+- LG München I, 3 O 17493/20 (Google Fonts)
+
+_Senast granskad: 2026-12-16. Granska dokumentet minst en gång om året och före varje större release._

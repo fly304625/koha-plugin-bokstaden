@@ -1,0 +1,15 @@
+name: Idea or quest pack / Idé eller uppdragspaket
+description: Suggest a feature, metric or quest / Föreslå en funktion, ett mätvärde eller ett uppdrag
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which library work does it help with? / Vilket biblioteksarbete hjälper det?
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: What data would it need? / Vilka data skulle behövas?
+      description: Remember the team-first principle / Tänk på principen laget först

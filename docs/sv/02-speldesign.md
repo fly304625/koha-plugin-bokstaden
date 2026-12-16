@@ -1,0 +1,74 @@
+# 2. Speldesign
+
+## Kärnslinga
+
+1. Personalen öppnar staden (personalgränssnittet → Verktyg → Bokstaden).
+2. Staden visar bibliotekets aktuella läge och uppdateras varje minut.
+3. Uppdrag pekar på verkligt arbete ("12 reservationer har väntat mer än 5 dagar på filial A").
+4. Personalen utför arbetet **i Koha**, inte i spelet.
+5. Nästa uppdatering speglar förändringen: hamnen töms, lyktorna tänds igen, dimman lättar.
+6. Laget tjänar **mynt** och **stadsförbättringar** (enbart kosmetiska).
+
+## Koppling till Koha
+
+| Koha-begrepp | I staden | Källa (endast läsning) |
+|---|---|---|
+| Filial (`branches`) | Stadsdel | `branches.branchcode`, `branchname` |
+| Samlingskod / exemplartyp | Byggnader i en stadsdel | `statistics.ccode`, `statistics.itemtype` (endast antal) |
+| Dagens utlån, omlån, återlämningar | Tända fönster, trafik | `statistics` grupperad på `branch`, `type`, dag |
+| Reservationer som väntar på hyllan | Fartyg i hamnen; rost efter N dagar | `reserves` där `found = 'W'`, `waitingdate` |
+| Försenade exemplar | Släckta gatlyktor | `issues.date_due < NOW()` grupperat per filial |
+| Brister i datakvalitet | Dimma | Uppdragspaket med granskade mätvärden (fas 2) |
+| Lagets prestationer | Monument, parker, festivaler | Pluginens egna tabeller |
+
+## Lägen
+
+| Läge | Standard | Vad lagras | Vem ser vad |
+|---|---|---|---|
+| **Lag** | ✅ på | Endast aggregat per filial | All personal ser staden; inga individuella uppgifter finns |
+| **Personligt (självvy)** | av | Pseudonyma räknare per anställd för de egna åtgärderna | Var och en ser bara sina egna framsteg |
+| **Topplista** | av, låst | Som personligt läge | Kräver personligt läge + uttrycklig intygan från administratören (se juridiska dokument) |
+
+## Uppdrag
+
+Ett uppdrag är ett litet, deklarativt JSON-dokument:
+
+```json
+{
+  "id": "holds.waiting.long",
+  "version": 1,
+  "title": { "en": "Clear the harbour", "sv": "Töm hamnen", "uk": "Розвантаж гавань" },
+  "metric": "holds_waiting_older_than_days",
+  "params": { "days": 5 },
+  "goal": { "type": "at_most", "value": 0 },
+  "scope": "branch",
+  "reward": { "coins": 30 }
+}
+```
+
+- Mätvärden implementeras i Perl och granskas; uppdragsfiler väljer bara mätvärde och parametrar. **Uppdragspaket innehåller aldrig SQL** i fas 1–2, så ett importerat paket kan inte läcka data.
+- Fas 2 lägger till mätvärden för datakvalitet (t.ex. poster utan ISBN, exemplar utan hyllsignum) som kod; uppdragspaketen väljer bara bland dem.
+
+## Belöningar och motivation — etiska regler
+
+- Mynt och förbättringar är **kosmetiska**. Inga belöningar i verkligheten, inga pengar, presentkort eller personalpolitiska konsekvenser.
+- **Inga straff för avbrutna sviter.** En missad dag tar aldrig bort något.
+- **Inga mörka mönster.** Inga tidsgränser som skapar press, ingen förlustaversion, inga aviseringar utanför personalgränssnittet.
+- **Lugna timmar.** Staden visar aldrig "du ligger efter"; den visar vad laget har åstadkommit.
+- **Fira laget.** Festivaler och monument är lagets händelser.
+
+## Teman
+
+Det visuella temat är utbytbart. Planerade: *Nattstad* (standard), *Nordisk vinterby*, *Hamnstad*, *Rymdstation*. Ett tema är en datafil plus resurser; det ändrar aldrig spelreglerna.
+
+## Tillgänglighet
+
+- Varje 3D-scen har en synkroniserad **2D-/textvy** (tabeller, rubriker, ARIA live-region för förändringar).
+- Full tangentbordsstyrning; synligt fokus; ingen information förmedlas enbart med färg.
+- `prefers-reduced-motion` stänger av kamerarörelser och partikeleffekter.
+- WebGL är valfritt: utan det är 2D-vyn standard.
+- Mål: WCAG 2.2 AA / EN 301 549.
+
+## Språk
+
+Gränssnitt: engelska, svenska och ukrainska från första release; fler via Weblate. Kohas aktuella gränssnittsspråk används automatiskt.

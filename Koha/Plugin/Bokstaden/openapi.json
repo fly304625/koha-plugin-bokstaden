@@ -1,0 +1,306 @@
+{
+  "/world": {
+    "get": {
+      "x-mojo-to": "Bokstaden::Controller::World#get",
+      "operationId": "bokstadenGetWorld",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "Current state of the town (team mode, aggregated and suppressed)",
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "The town",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema_version",
+              "generated_at",
+              "mode",
+              "k",
+              "districts"
+            ],
+            "properties": {
+              "schema_version": {
+                "type": "integer"
+              },
+              "generated_at": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "team"
+                ]
+              },
+              "k": {
+                "type": "integer"
+              },
+              "districts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "name",
+                    "activity",
+                    "holds",
+                    "overdues",
+                    "light",
+                    "rust",
+                    "quests"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "activity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "issue": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        "renew": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        "return": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        "localuse": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        }
+                      }
+                    },
+                    "holds": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "waiting": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        "old": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "below": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ]
+                        }
+                      }
+                    },
+                    "overdues": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "below": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    "light": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "rust": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "quests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "status",
+                          "progress",
+                          "reward"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "done",
+                              "open"
+                            ]
+                          },
+                          "progress": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "reward": {
+                            "type": "object",
+                            "properties": {
+                              "coins": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "403": {
+          "description": "Access forbidden",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      },
+      "x-koha-authorization": {
+        "permissions": {
+          "catalogue": "1"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+name: Bug report / Felrapport
+description: Something does not work / Något fungerar inte
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issues: do not report here — see SECURITY.md.** Never include real patron or staff data.
+        **Säkerhetsproblem: rapportera inte här — se SECURITY.md.** Ta aldrig med verkliga uppgifter om låntagare eller personal.
+  - type: input
+    id: versions
+    attributes:
+      label: Bokstaden and Koha versions / Versioner av Bokstaden och Koha
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Steg för att återskapa
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result / Förväntat och faktiskt resultat

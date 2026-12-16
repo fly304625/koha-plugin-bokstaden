@@ -1,0 +1,21 @@
+version = 1
+SPDX-PackageName = "Bokstaden"
+SPDX-PackageDownloadLocation = "https://github.com/<org>/koha-plugin-bokstaden"
+
+# Files that cannot carry a comment header (Markdown, JSON, config).
+[[annotations]]
+path = [
+  "**.md",
+  "**.json",
+  "**.yml",
+  "**.yaml",
+  ".perltidyrc",
+  ".editorconfig",
+  ".gitignore",
+  "frontend/.prettierignore",
+  "frontend/.prettierrc.json",
+  "renovate.json",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Serge and the Bokstaden contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
