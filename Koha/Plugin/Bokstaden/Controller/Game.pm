@@ -157,8 +157,7 @@ sub thank {
 
         my $to = ($c->req->json // {})->{to} // q{};
 
-        my %known = map { $_->{code} => 1 }
-            @{Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh)->branches};
+        my %known = map { $_->{code} => 1 } @{Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh)->branches};
         return $c->render(status => 400, openapi => {error => 'unknown_branch'}) unless $known{$to};
 
         my $own = Koha::Plugin::Bokstaden::Controller::World::current_branch($c) // q{};
@@ -183,8 +182,7 @@ sub _act {
     return try {
         return _refuse($c, 'csrf') unless _csrf_ok($c);
 
-        my $branch = Koha::Plugin::Bokstaden::Controller::World::current_branch($c)
-            or return _refuse($c, 'no_branch');
+        my $branch = Koha::Plugin::Bokstaden::Controller::World::current_branch($c) or return _refuse($c, 'no_branch');
 
         my $game = Koha::Plugin::Bokstaden->new->game;
         $game->tick;

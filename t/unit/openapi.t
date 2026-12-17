@@ -32,11 +32,7 @@ ok(@operations, 'spec has operations');
 for my $op (@operations) {
     my ($path, $method, $def) = @{$op};
     ok($def->{'x-koha-authorization'}{permissions}, "$method $path declares permissions");
-    like(
-        $def->{'x-mojo-to'},
-        qr/\ABokstaden::Controller::\w+#\w+\z/,
-        "$method $path routes to a plugin controller"
-    );
+    like($def->{'x-mojo-to'}, qr/\ABokstaden::Controller::\w+#\w+\z/, "$method $path routes to a plugin controller");
     ok($def->{operationId} =~ /\Abokstaden/, "$method $path has a namespaced operationId");
 }
 

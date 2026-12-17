@@ -64,6 +64,10 @@ jobs:
         with:
           fetch-depth: 0
       - run: ./scripts/check-docs-parity.sh
+      - name: Private word list
+        env:
+          BOKSTADEN_FORBIDDEN: ${{ secrets.BOKSTADEN_FORBIDDEN }}
+        run: ./scripts/check-forbidden.sh
       - uses: fsfe/reuse-action@v5
       - uses: gitleaks/gitleaks-action@v2
         env:

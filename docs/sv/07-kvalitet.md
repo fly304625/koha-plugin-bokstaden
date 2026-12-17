@@ -27,6 +27,7 @@ En ändring är klar när:
 | Statisk analys | CodeQL (JS/TS), gitleaks | Semgrep (Perl- och TS-regler) |
 | Beroenden | Låsfil, `npm ci --ignore-scripts`; Renovate konfigurerat | Renovate aktivt, OSV-Scanner, licenskontroll mot en SBOM |
 | Licenser | REUSE lint | |
+| Publiceringshygien | En kontroll mot förvaltarnas privata lista över ord som aldrig får publiceras (filer, sökvägar, commit-meddelanden, författare), i CI och som pre-push-krok som också bara tillåter push till `main`; listan hålls utanför förrådet | |
 | Leveranskedja | Reproducerbart `.kpz`, ML-DSA-65-signatur på releaser | GitHub Actions fastlåsta på commit-SHA, OpenSSF Scorecard, SLSA-ursprungsintyg |
 
 ## Teststrategi

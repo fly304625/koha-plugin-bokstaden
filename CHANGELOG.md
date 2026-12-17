@@ -4,8 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-17
+
 ### Changed
+- The plugin's class is now `Koha::Plugin::Bokstaden`, so its tables are named `koha_plugin_bokstaden_*`. Installing 0.0.7 takes over an install of 0.0.6 or earlier, which used another class name: its tables are renamed with their data, its settings are copied and it is disabled. Uninstall the old plugin afterwards; nothing is lost.
+- Security reports go through GitHub private vulnerability reporting; `GOVERNANCE.md` and `SECURITY.md` no longer list an e-mail address.
 - The documentation (English, Swedish and Ukrainian) describes only what the plugin and its releases have today; planned work is marked as planned. The working-name notes are gone: the name check found no other use of "Bokstaden". `SECURITY.md` and `docs/keys/README.md` now also have Ukrainian.
+
+### Added
+- `scripts/check-forbidden.sh` checks files, paths, commit messages and authors against the maintainers' private list of words that must never be published, in CI and in the `scripts/pre-push` hook, which also allows pushing only to `main`.
 
 ## [0.0.6] - 2026-12-17
 

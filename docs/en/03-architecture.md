@@ -56,7 +56,7 @@ flowchart LR
 
 ## Data model (plugin tables)
 
-All tables are created with `get_qualified_table_name()` and dropped on uninstall. Koha adds the plugin prefix, so `daily` becomes `koha_plugin_bokstaden_daily`. Tables from the 0.0.1 previews (`..._bokstaden_bokstaden_daily`) are renamed on upgrade, keeping their data.
+All tables are created with `get_qualified_table_name()` and dropped on uninstall. Koha adds the plugin prefix, so `daily` becomes `koha_plugin_bokstaden_daily`. Tables from the 0.0.1 previews (`..._bokstaden_bokstaden_daily`) are renamed on upgrade, keeping their data. Versions up to 0.0.6 were published under another class name (`Koha::Plugin::Com::<name>::Bokstaden`); installing 0.0.7 takes over such an install: it renames its tables to the new names with their data, copies its settings and disables it. The old plugin can then be uninstalled without losing anything.
 
 | Table | Purpose | Personal data? |
 |---|---|---|

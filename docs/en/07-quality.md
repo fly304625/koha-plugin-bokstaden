@@ -27,6 +27,7 @@ A change is done when:
 | Static analysis | CodeQL (JS/TS), gitleaks | Semgrep (Perl + TS rules) |
 | Dependencies | Lockfile, `npm ci --ignore-scripts`; Renovate configured | Renovate active, OSV-Scanner, licence check on an SBOM |
 | Licensing | REUSE lint | |
+| Publishing hygiene | A check against the maintainers' private list of words that must never be published (files, paths, commit messages, authors), in CI and as a pre-push hook that also allows pushing only to `main`; the list is kept outside the repository | |
 | Supply chain | Reproducible `.kpz`, ML-DSA-65 release signature | GitHub Actions pinned by commit SHA, OpenSSF Scorecard, SLSA provenance |
 
 ## Testing strategy

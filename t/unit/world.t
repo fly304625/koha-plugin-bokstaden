@@ -54,7 +54,7 @@ my $metrics = Bokstaden::FakeMetrics->new(
     transit  => {CPL => 2},
 );
 
-my $now     = 1_781_611_200;                                              # 2026-06-16 12:00:00 UTC (14:00 in Stockholm)
+my $now     = 1_781_611_200;                                  # 2026-06-16 12:00:00 UTC (14:00 in Stockholm)
 my $service = Koha::Plugin::Bokstaden::Service::World->new(
     metrics => $metrics,
     config  => Koha::Plugin::Bokstaden::Config->new({}),
@@ -129,8 +129,7 @@ subtest 'with a game and a town' => sub {
 };
 
 subtest 'constructor checks' => sub {
-    throws_ok { Koha::Plugin::Bokstaden::Service::World->new(config => 1) } qr/metrics is required/,
-        'metrics required';
+    throws_ok { Koha::Plugin::Bokstaden::Service::World->new(config => 1) } qr/metrics is required/, 'metrics required';
 };
 
 done_testing;

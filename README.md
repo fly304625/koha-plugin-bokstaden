@@ -65,7 +65,7 @@ Pre-alpha (0.0.6). The town game works in Koha: four worlds, resources from yest
 
 1. Enable plugins in `koha-conf.xml` (`<enable_plugins>1</enable_plugins>`) and the `UseKohaPlugins` system preference.
 2. Download the `.kpz` from the [GitHub releases](https://github.com/fly304625/koha-plugin-bokstaden/releases) and **verify it** (see [docs/en/05-cryptography.md](docs/en/05-cryptography.md#verifying-a-release)).
-3. Upload it under *Administration → Manage plugins*.
+3. Upload it under *Administration → Manage plugins*. If you have 0.0.6 or earlier installed, it was published under another class name: the new version takes over its tables and settings and disables it, and you can then uninstall the old one.
 4. Read the [templates for libraries](docs/en/templates.md) before enabling anything beyond team mode.
 
 Supported Koha versions: the versions maintained by the Koha community at release time. The CI matrix (`main`, `stable`, `oldstable`) is the source of truth.

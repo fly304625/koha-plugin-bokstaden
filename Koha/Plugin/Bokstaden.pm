@@ -18,7 +18,7 @@ use Koha::Plugin::Bokstaden::Retention;
 use Koha::Plugin::Bokstaden::Snapshot;
 use Koha::Plugin::Bokstaden::Town;
 
-our $VERSION         = '0.0.6';
+our $VERSION         = '0.0.7';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -193,6 +193,9 @@ my @LEGACY = qw(quest_state wallet decor);
 # Personal-mode table: created only in phase 2, but always dropped on uninstall.
 my $PERSONAL = 'player';
 
+# Tables of the 0.0.1 previews, renamed by upgrade().
+my @PREVIEW_TABLES = qw(daily quest_state town audit player);
+
 my $TABLE_OPTIONS = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
 sub _ddl {
@@ -333,16 +336,68 @@ sub table_names { return (@TABLES, $PERSONAL) }
 
 =head2 install
 
-Creates the plugin tables.
+Takes over an install of 0.0.6 or earlier, which used another class name
+(L</adopt_earlier_install>), then creates the plugin tables and applies every
+migration, as L</upgrade> does.
 
 =cut
 
 sub install {
     my ($self) = @_;
 
-    my $dbh = C4::Context->dbh;
-    $dbh->do($_) for _ddl(sub { $self->get_qualified_table_name(@_) });
-    return 1;
+    $self->adopt_earlier_install(C4::Context->dbh, sub { $self->get_qualified_table_name(@_) });
+    return $self->upgrade;
+}
+
+=head2 adopt_earlier_install( $dbh, \&qualify )
+
+Versions up to 0.0.6 were published under a class name of the form
+C<Koha::Plugin::Com::E<lt>nameE<gt>::Bokstaden>. When such an install is
+found in C<plugin_data>, its tables are renamed to this class's names with
+their data, its settings are copied (Koha's own C<__...__> keys excepted),
+and it is disabled, so that the two never serve the same routes. The old
+plugin can then be uninstalled: its tables are already gone, so nothing is
+lost. Idempotent: a table is renamed only when the old one exists and the new
+one does not, and a setting is copied only when this class has none.
+Returns the number of renamed tables.
+
+=cut
+
+my $EARLIER_CLASS = 'Koha::Plugin::Com::%::Bokstaden';
+
+sub adopt_earlier_install {
+    my ($self, $dbh, $table) = @_;
+
+    my $own = ref $self || $self;
+    my $classes
+        = $dbh->selectcol_arrayref(
+        'SELECT DISTINCT plugin_class FROM plugin_data WHERE plugin_class LIKE ? AND plugin_class <> ?',
+        undef, $EARLIER_CLASS, $own);
+
+    my $renamed = 0;
+    for my $class (@{$classes}) {
+        my $prefix = lc join q{_}, split /::/xms, $class;
+        for my $name (@TABLES, @LEGACY, $PERSONAL, map {"bokstaden_$_"} @PREVIEW_TABLES) {
+            my ($old, $new) = ("${prefix}_$name", $table->($name));
+            next if !_table_exists($dbh, $old) || _table_exists($dbh, $new);
+            $dbh->do("ALTER TABLE $old RENAME TO $new");
+            $renamed++;
+        }
+
+        my $settings = $dbh->selectall_arrayref(
+            q{SELECT plugin_key, plugin_value FROM plugin_data WHERE plugin_class = ? AND plugin_key NOT LIKE '!_!_%' ESCAPE '!'},
+            undef, $class
+        );
+        for my $row (@{$settings}) {
+            my ($key, $value) = @{$row};
+            next if defined $self->retrieve_data($key);
+            $self->store_data({$key => $value});
+        }
+
+        $dbh->do(q{UPDATE plugin_data SET plugin_value = '0' WHERE plugin_class = ? AND plugin_key = '__ENABLED__'},
+            undef, $class);
+    }
+    return $renamed;
 }
 
 =head2 upgrade
@@ -363,6 +418,9 @@ are dropped.
 =item 0.0.5: thanks are limited per receiving branch by default; the session
 marks of 0.0.4 are deleted unless the library chose the C<session> mode
 (L</forget_thanks_marks>).
+
+=item 0.0.7: an install made under the class name of 0.0.6 and earlier is
+taken over by L</install> (L</adopt_earlier_install>).
 
 =back
 
@@ -408,8 +466,6 @@ table is renamed only when the old one exists and the new one does not.
 Returns the number of renamed tables.
 
 =cut
-
-my @PREVIEW_TABLES = qw(daily quest_state town audit player);
 
 sub rename_preview_tables {
     my ($self, $dbh, $table) = @_;

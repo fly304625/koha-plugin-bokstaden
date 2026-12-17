@@ -65,7 +65,7 @@ Pre-alfa (0.0.6). Stadsspelet fungerar i Koha: fyra världar, resurser från gå
 
 1. Aktivera plugins i `koha-conf.xml` (`<enable_plugins>1</enable_plugins>`) och systeminställningen `UseKohaPlugins`.
 2. Ladda ner `.kpz` från [GitHub-releaserna](https://github.com/fly304625/koha-plugin-bokstaden/releases) och **verifiera den** (se [docs/sv/05-kryptografi.md](docs/sv/05-kryptografi.md#verifiera-en-release)).
-3. Ladda upp den under *Administration → Hantera plugins*.
+3. Ladda upp den under *Administration → Hantera plugins*. Har du 0.0.6 eller äldre installerad publicerades den under ett annat klassnamn: den nya versionen tar över dess tabeller och inställningar och inaktiverar den, och sedan kan du avinstallera den gamla.
 4. Läs [mallarna för bibliotek](docs/sv/mallar.md) innan du aktiverar något utöver lagläget.
 
 Koha-versioner som stöds: de versioner som Koha-gemenskapen underhåller vid releasetillfället. CI-matrisen (`main`, `stable`, `oldstable`) är den gällande källan.
