@@ -30,6 +30,10 @@ Skärmbilderna använder påhittade filialer och siffror.
 | **Textvy** | |
 | ![Textvy med samma information som 3D-staden: antal, resurser, tomter och dagens uppdrag, ett kort per filial](docs/images/sv/text.jpg) | |
 
+## Språk
+
+Spelet talar samma språk som Kohas personalgränssnitt, annars engelska. Engelska, svenska och ukrainska granskas av förvaltarna. Tyska, spanska, franska, nederländska, polska, portugisiska (Brasilien och Portugal), finska, arabiska, persiska, hindi och traditionell kinesiska, de språk som är mest översatta i Koha självt, är **utkast som ingen modersmålstalare har granskat än**; arabiska och persiska visas från höger till vänster. Talar du något av dem välkomnas rättelser varmt: se [Bidra](CONTRIBUTING.md#översättning-av-gränssnittet). Dokumentationen finns på engelska, svenska och ukrainska.
+
 ## Status
 
 Pre-alfa (0.0.4). Stadsspelet fungerar i Koha: fyra världar, resurser från gårdagens verkliga arbete, dagliga uppdrag som öppnar rätt Koha-sidor, byggnader, en veckostorm som hela biblioteket håller tillbaka tillsammans och kapitel i en berättelse, plus en fullständig textvy. Se [speldesignen](docs/sv/02-speldesign.md) och [färdplanen](docs/sv/08-fardplan.md).

@@ -30,6 +30,10 @@ The screenshots use made-up branches and numbers.
 | **Text view** | |
 | ![Text view with the same information as the 3D town: counts, resources, plots and today's tasks, one card per branch](docs/images/en/text.jpg) | |
 
+## Languages
+
+The game speaks the language of the Koha staff interface, falling back to English. English, Swedish and Ukrainian are reviewed by the maintainers. German, Spanish, French, Dutch, Polish, Portuguese (Brazil and Portugal), Finnish, Arabic, Persian, Hindi and Traditional Chinese, the languages most translated in Koha itself, are **drafts that no native speaker has reviewed yet**; Arabic and Persian are shown right to left. If you speak one of them, corrections are very welcome: see [Contributing](CONTRIBUTING.md#translations-of-the-interface). The documentation stays in English, Swedish and Ukrainian.
+
 ## Status
 
 Pre-alpha (0.0.4). The town game works in Koha: four worlds, resources from yesterday's real work, daily tasks that open the right Koha pages, buildings, a weekly storm the whole library holds back together, and story chapters, plus a full text view. See the [game design](docs/en/02-game-design.md) and the [roadmap](docs/en/08-roadmap.md).
