@@ -36,7 +36,7 @@ Spelet talar samma språk som Kohas personalgränssnitt, annars engelska. Engels
 
 ## Status
 
-Pre-alfa (0.0.4). Stadsspelet fungerar i Koha: fyra världar, resurser från gårdagens verkliga arbete, dagliga uppdrag som öppnar rätt Koha-sidor, byggnader, en veckostorm som hela biblioteket håller tillbaka tillsammans och kapitel i en berättelse, plus en fullständig textvy. Se [speldesignen](docs/sv/02-speldesign.md) och [färdplanen](docs/sv/08-fardplan.md).
+Pre-alfa (0.0.6). Stadsspelet fungerar i Koha: fyra världar, resurser från gårdagens verkliga arbete, dagliga uppdrag som öppnar rätt Koha-sidor, byggnader, en veckostorm som hela biblioteket håller tillbaka tillsammans och kapitel i en berättelse, plus en fullständig textvy. Se [speldesignen](docs/sv/02-speldesign.md) och [färdplanen](docs/sv/08-fardplan.md).
 
 ## Principer
 

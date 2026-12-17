@@ -4,11 +4,16 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-17
+
 ### Added
 - The game speaks twelve more languages, the ones most translated in Koha itself: German, Spanish, French, Dutch, Polish, Portuguese (Brazil and Portugal), Finnish, Arabic, Persian, Hindi and Traditional Chinese. They are drafts that no native speaker has reviewed yet; corrections are welcome (see CONTRIBUTING.md). One file per language in `frontend/src/lang/`.
 - Arabic and Persian are shown right to left: the panels are mirrored.
 - Koha's language tags are matched with their region and script (`pt-BR` and `pt-PT`, `zh-Hant-TW`, `fr-CA`); a language the game does not speak falls back to English, and the game then marks its own text as English for screen readers.
 - The public demo offers the languages in a menu instead of links.
+
+### Fixed
+- A unit test of the thanks privacy could fail by chance (about one run in twenty): its session ids were made of hex digits that a random HMAC may contain.
 
 ## [0.0.5] - 2026-12-16
 
