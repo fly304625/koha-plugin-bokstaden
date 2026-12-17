@@ -48,10 +48,27 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/*.kpz
-      - name: Draft GitHub release
+      - name: Draft GitHub release (or add assets to an existing one)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" --draft --title "Bokstaden ${GITHUB_REF_NAME}" \
-            --notes "Draft. Add the ML-DSA-65 signature (scripts/sign-mldsa.sh) before publishing." \
-            dist/*.kpz dist/*.kpz.sha256 dist/*.sigstore.json dist/*.cdx.json docs/keys/*.pub.pem
+          tag="${GITHUB_REF_NAME}"
+          kpz="dist/bokstaden-${tag}.kpz"
+          shopt -s nullglob
+          pubkeys=(docs/keys/*.pub.pem)
+          if [ ${#pubkeys[@]} -eq 0 ]; then
+            echo "::warning::No ML-DSA-65 public key in docs/keys/; the release gets no .pub.pem"
+          fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            # A release made by hand already exists: attach the signatures only if
+            # it carries the very same reproducible .kpz that was signed here.
+            gh release download "${tag}" --pattern "bokstaden-${tag}.kpz.sha256" --dir released
+            want=$(cut -d' ' -f1 "released/bokstaden-${tag}.kpz.sha256")
+            have=$(sha256sum "${kpz}" | cut -d' ' -f1)
+            test "${want}" = "${have}" || { echo "Released .kpz ${want} != CI build ${have}"; exit 1; }
+            gh release upload "${tag}" --clobber dist/*.sigstore.json dist/*.cdx.json "${pubkeys[@]}"
+          else
+            gh release create "${tag}" --draft --title "Bokstaden ${tag}" \
+              --notes "Draft. Add the ML-DSA-65 signature (scripts/sign-mldsa.sh) before publishing." \
+              "${kpz}" "${kpz}.sha256" dist/*.sigstore.json dist/*.cdx.json "${pubkeys[@]}"
+          fi
