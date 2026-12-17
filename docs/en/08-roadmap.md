@@ -17,7 +17,7 @@ Estimates assume one developer working part time; they are planning aids, not pr
 - Town game (in 0.0.4): resources from real work, 4 daily task types with links into Koha, buildings, a shared town hall, weekly storms with soft stakes, seasons and story chapters
 - 3D town in four worlds + full 2D/text view, keyboard control, reduced motion
 - Configuration page with safe defaults; retention purge via `cronjob_nightly`
-- i18n: en, sv, uk
+- i18n: en, sv, uk; drafts for review by native speakers: `de`, `es`, `fr`, `nl`, `pl`, `pt-BR`, `pt-PT`, `fi`, `ar`, `fa`, `hi`, `zh-Hant`
 - Security review, accessibility review, performance test
 - **v0.1.0** release, signed
 

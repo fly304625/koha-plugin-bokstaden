@@ -10,7 +10,7 @@
 
 import { Refused, type Action, type GameClient } from './client';
 import { button, el } from './dom';
-import { localize, WORDS, type Lang, type Words } from './i18n';
+import { localize, textDirection, WORDS, type Lang, type Words } from './i18n';
 import { kohaPath } from './koha';
 import {
   branchOf,
@@ -92,6 +92,10 @@ export async function startApp(options: AppOptions): Promise<void> {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let worldId = options.theme;
   let w: Words = WORDS[options.lang];
+  // The game may speak another language than the page around it (Koha falls back to English for
+  // languages the game lacks), so it carries its own language and writing direction.
+  root.lang = options.lang;
+  root.dir = textDirection(options.lang);
 
   /* ---------------- layout ---------------- */
 

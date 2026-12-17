@@ -155,4 +155,4 @@ Four worlds tell the same game in different settings. A world is data only (pale
 
 ## Languages
 
-UI: English, Swedish and Ukrainian from the first release; more via Weblate. Koha's current interface language is used automatically.
+UI: English, Swedish and Ukrainian, reviewed by the maintainers; and, as drafts awaiting review by native speakers, the languages most translated in Koha itself: German, Spanish, French, Dutch, Polish, Portuguese (Brazil and Portugal), Finnish, Arabic, Persian, Hindi and Traditional Chinese. Arabic and Persian are shown right to left. Koha's current interface language is used automatically; for a language the game does not speak, it falls back to English. More languages later via Weblate.

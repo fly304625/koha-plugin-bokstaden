@@ -14,7 +14,15 @@ Thank you for helping! Please read [docs/en/07-quality.md](docs/en/07-quality.md
 
 AI-assisted code is welcome if you have reviewed it and can vouch for it under the DCO.
 
-Translations of the interface: via Weblate (link will be added in phase 2).
+### Translations of the interface
+
+English, Swedish and Ukrainian are reviewed by the maintainers. The other languages are **drafts that no native speaker has reviewed yet**: German (`de`), Spanish (`es`), French (`fr`), Dutch (`nl`), Polish (`pl`), Portuguese (`pt-BR`, `pt-PT`), Finnish (`fi`), Arabic (`ar`), Persian (`fa`), Hindi (`hi`) and Traditional Chinese (`zh-Hant`). Wrong or clumsy wording there is expected; corrections from librarians who speak the language are very welcome.
+
+- Each draft language is one file, `frontend/src/lang/<code>.ts`. Fix the texts there and open a PR; small fixes need no issue first.
+- Keep the placeholders `{k}` and `{days}` and the `${…}` parts as they are. Use the words your Koha translation uses (holds, overdues, transfers).
+- `npm test` in `frontend/` checks that every text exists, is not left in English and keeps its placeholders.
+- When a native speaker has reviewed a whole language, say so in the PR: the language is then removed from `DRAFT_LANGS` in `frontend/src/i18n.ts` and the draft note at the top of its file.
+- A new language is welcome too: copy `frontend/src/lang/de.ts`, translate it and add the language to `LANGS`, `LANG_NAMES`, `DRAFT_LANGS` and `WORDS` in `frontend/src/i18n.ts`. Later the translations will move to Weblate (phase 2).
 
 Community rules: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
@@ -32,7 +40,15 @@ Tack för att du vill hjälpa till! Läs först [docs/sv/07-kvalitet.md](docs/sv
 
 AI-assisterad kod välkomnas om du har granskat den och kan stå för den enligt DCO.
 
-Översättning av gränssnittet: via Weblate (länk läggs till i fas 2).
+### Översättning av gränssnittet
+
+Engelska, svenska och ukrainska granskas av förvaltarna. De övriga språken är **utkast som ingen modersmålstalare har granskat än**: tyska (`de`), spanska (`es`), franska (`fr`), nederländska (`nl`), polska (`pl`), portugisiska (`pt-BR`, `pt-PT`), finska (`fi`), arabiska (`ar`), persiska (`fa`), hindi (`hi`) och traditionell kinesiska (`zh-Hant`). Fel eller klumpiga formuleringar är att vänta där; rättelser från bibliotekarier som talar språket välkomnas varmt.
+
+- Varje utkastspråk är en fil, `frontend/src/lang/<kod>.ts`. Rätta texterna där och öppna en PR; små rättelser behöver inget ärende först.
+- Behåll platshållarna `{k}` och `{days}` och delarna `${…}` som de är. Använd de ord som din Koha-översättning använder (reservationer, försenade lån, transporter).
+- `npm test` i `frontend/` kontrollerar att varje text finns, inte är kvar på engelska och behåller sina platshållare.
+- När en modersmålstalare har granskat ett helt språk, skriv det i PR:en: språket tas då bort från `DRAFT_LANGS` i `frontend/src/i18n.ts`, liksom utkastnoten överst i dess fil.
+- Ett nytt språk är också välkommet: kopiera `frontend/src/lang/de.ts`, översätt den och lägg till språket i `LANGS`, `LANG_NAMES`, `DRAFT_LANGS` och `WORDS` i `frontend/src/i18n.ts`. Senare flyttar översättningarna till Weblate (fas 2).
 
 Gemenskapens regler: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
@@ -50,6 +66,14 @@ Gemenskapens regler: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 Код, написаний за допомогою ШІ, вітається, якщо ви його переглянули й можете поручитися за нього за DCO.
 
-Переклади інтерфейсу: через Weblate (посилання додамо у фазі 2).
+### Переклади інтерфейсу
+
+Англійську, шведську й українську перевіряють супровідники. Решта мов — це **чернетки, яких ще не перевірив жоден носій мови**: німецька (`de`), іспанська (`es`), французька (`fr`), нідерландська (`nl`), польська (`pl`), португальська (`pt-BR`, `pt-PT`), фінська (`fi`), арабська (`ar`), перська (`fa`), гінді (`hi`) і традиційна китайська (`zh-Hant`). Помилки чи незграбні формулювання там очікувані; виправлення від бібліотекарів, які говорять цією мовою, дуже вітаються.
+
+- Кожна мова-чернетка — це один файл, `frontend/src/lang/<код>.ts`. Виправте тексти там і відкрийте PR; для дрібних виправлень спершу створювати issue не треба.
+- Залиште заповнювачі `{k}` і `{days}` та частини `${…}` як є. Використовуйте слова, які вживає ваш переклад Koha (броні, прострочки, перевезення).
+- `npm test` у `frontend/` перевіряє, що кожен текст є, не залишився англійською і зберігає свої заповнювачі.
+- Коли носій мови перевірить усю мову, напишіть про це в PR: тоді мову прибирають із `DRAFT_LANGS` у `frontend/src/i18n.ts`, а також примітку про чернетку на початку її файлу.
+- Нова мова теж вітається: скопіюйте `frontend/src/lang/de.ts`, перекладіть і додайте мову до `LANGS`, `LANG_NAMES`, `DRAFT_LANGS` і `WORDS` у `frontend/src/i18n.ts`. Згодом переклади переїдуть у Weblate (фаза 2).
 
 Правила спільноти: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

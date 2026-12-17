@@ -155,4 +155,4 @@ Fyra världar berättar samma spel i olika miljöer. En värld är bara data (f�
 
 ## Språk
 
-Gränssnitt: engelska, svenska och ukrainska från första release; fler via Weblate. Kohas aktuella gränssnittsspråk används automatiskt.
+Gränssnitt: engelska, svenska och ukrainska, granskade av förvaltarna; och, som utkast som väntar på granskning av modersmålstalare, de språk som är mest översatta i Koha självt: tyska, spanska, franska, nederländska, polska, portugisiska (Brasilien och Portugal), finska, arabiska, persiska, hindi och traditionell kinesiska. Arabiska och persiska visas från höger till vänster. Kohas aktuella gränssnittsspråk används automatiskt; för ett språk som spelet inte talar används engelska. Fler språk senare via Weblate.

@@ -22,6 +22,8 @@ export default tseslint.config(
         { property: 'outerHTML', message: 'Use DOM APIs (XSS).' },
       ],
       'no-restricted-syntax': ['error', { selector: "CallExpression[callee.name='eval']", message: 'No eval.' }],
+      // French texts use narrow no-break spaces before ":", "!", "?" and inside « »; outside texts they stay forbidden.
+      'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true }],
     },
   },
   { files: ['eslint.config.js'], ...tseslint.configs.disableTypeChecked },

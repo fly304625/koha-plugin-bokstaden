@@ -1,17 +1,89 @@
 // SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Every word of the game in English, Swedish and Ukrainian. "{k}" (the
-// small-number threshold) and "{days}" (when a hold counts as old) are filled
-// in by localize() with the library's own settings.
+// Every word of the game. English, Swedish and Ukrainian live here and are
+// reviewed by the maintainers; the other languages live in ./lang, one file
+// each, and are drafts until a native speaker has reviewed them (DRAFT_LANGS).
+// "{k}" (the small-number threshold) and "{days}" (when a hold counts as old)
+// are filled in by localize() with the library's own settings.
 
 import type { BuildingId, KohaPage, Refusal, Res, StormKind } from './model';
 import type { PickKind } from './town3d';
 import type { ThemeId } from './themes';
+import { ar } from './lang/ar';
+import { de } from './lang/de';
+import { es } from './lang/es';
+import { fa } from './lang/fa';
+import { fi } from './lang/fi';
+import { fr } from './lang/fr';
+import { hi } from './lang/hi';
+import { nl } from './lang/nl';
+import { pl } from './lang/pl';
+import { ptBR } from './lang/pt-BR';
+import { ptPT } from './lang/pt-PT';
+import { zhHant } from './lang/zh-Hant';
 
-export type Lang = 'en' | 'sv' | 'uk';
-export const LANGS: readonly Lang[] = ['en', 'sv', 'uk'];
-export const LANG_NAMES: Readonly<Record<Lang, string>> = { en: 'English', sv: 'Svenska', uk: 'Українська' };
+/** BCP 47 tags, in the order the languages are offered. */
+export const LANGS = [
+  'en',
+  'sv',
+  'uk',
+  'de',
+  'es',
+  'fr',
+  'nl',
+  'pl',
+  'pt-BR',
+  'pt-PT',
+  'fi',
+  'ar',
+  'fa',
+  'hi',
+  'zh-Hant',
+] as const;
+export type Lang = (typeof LANGS)[number];
+
+/** Each language's name in that language. */
+export const LANG_NAMES: Readonly<Record<Lang, string>> = {
+  en: 'English',
+  sv: 'Svenska',
+  uk: 'Українська',
+  de: 'Deutsch',
+  es: 'Español',
+  fr: 'Français',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  'pt-BR': 'Português (Brasil)',
+  'pt-PT': 'Português (Portugal)',
+  fi: 'Suomi',
+  ar: 'العربية',
+  fa: 'فارسی',
+  hi: 'हिन्दी',
+  'zh-Hant': '繁體中文',
+};
+
+/** Languages whose texts no native speaker has reviewed yet. */
+export const DRAFT_LANGS: ReadonlySet<Lang> = new Set<Lang>([
+  'de',
+  'es',
+  'fr',
+  'nl',
+  'pl',
+  'pt-BR',
+  'pt-PT',
+  'fi',
+  'ar',
+  'fa',
+  'hi',
+  'zh-Hant',
+]);
+
+const RTL: ReadonlySet<Lang> = new Set<Lang>(['ar', 'fa']);
+
+/** Writing direction of a language, for the dir attribute. */
+export function textDirection(lang: Lang): 'ltr' | 'rtl' {
+  return RTL.has(lang) ? 'rtl' : 'ltr';
+}
 
 type PerWorld<T> = Readonly<Record<ThemeId, T>>;
 type N = (n: string) => string;
@@ -113,6 +185,8 @@ export interface Words {
   readonly plotState: (state: 'locked' | 'empty' | 'site' | 'built', name: string) => string;
   readonly weekReport: string;
   readonly progress: (q: string) => string;
+  /** Accessible name of the language menu. */
+  readonly language: string;
 }
 
 const quarters = (q: string): string => q;
@@ -371,6 +445,7 @@ const uk: Words = {
     state === 'locked' ? 'закрита' : state === 'empty' ? 'вільна' : state === 'site' ? `будується: ${name}` : name,
   weekReport: 'Підсумок тижня',
   progress: (q) => `Поступ: ${q}`,
+  language: 'Мова',
 };
 
 const en: Words = {
@@ -633,6 +708,7 @@ const en: Words = {
     state === 'locked' ? 'locked' : state === 'empty' ? 'free' : state === 'site' ? `being built: ${name}` : name,
   weekReport: 'The week',
   progress: (q) => `Progress: ${q}`,
+  language: 'Language',
 };
 
 const sv: Words = {
@@ -877,22 +953,54 @@ const sv: Words = {
     state === 'locked' ? 'stängd' : state === 'empty' ? 'ledig' : state === 'site' ? `byggs: ${name}` : name,
   weekReport: 'Veckan',
   progress: (q) => `Framsteg: ${q}`,
+  language: 'Språk',
 };
 
-export const WORDS: Readonly<Record<Lang, Words>> = { en, sv, uk };
+export const WORDS: Readonly<Record<Lang, Words>> = {
+  en,
+  sv,
+  uk,
+  de,
+  es,
+  fr,
+  nl,
+  pl,
+  'pt-BR': ptBR,
+  'pt-PT': ptPT,
+  fi,
+  ar,
+  fa,
+  hi,
+  'zh-Hant': zhHant,
+};
+
+const isLang = (tag: string): tag is Lang => (LANGS as readonly string[]).includes(tag);
+
+/**
+ * The language the plugin speaks for one tag (as Koha or a browser writes it:
+ * "pt-BR", "zh-Hant-TW", "fr-CA", "ar-Arab"), or null when it speaks none.
+ * Portuguese other than Brazilian falls to European Portuguese; Chinese
+ * matches only in Traditional script (Hant, or Taiwan, Hong Kong, Macau).
+ */
+export function matchLang(tag: string): Lang | null {
+  const parts = tag.toLowerCase().replaceAll('_', '-').split('-');
+  const base = parts[0] ?? '';
+  if (base === 'pt') return parts.includes('br') ? 'pt-BR' : 'pt-PT';
+  if (base === 'zh') return parts.some((p) => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-Hant' : null;
+  return isLang(base) ? base : null;
+}
 
 /** The first of the given language tags (most preferred first) that the plugin speaks, or English. */
 export function pickLang(tags: readonly string[]): Lang {
   for (const tag of tags) {
-    const base = tag.toLowerCase().slice(0, 2);
-    if (base === 'sv' || base === 'uk' || base === 'en') return base;
+    const lang = matchLang(tag);
+    if (lang) return lang;
   }
   return 'en';
 }
 
 export function detectLang(tag: string | null | undefined): Lang {
-  const base = (tag ?? '').toLowerCase().slice(0, 2);
-  return base === 'sv' ? 'sv' : base === 'uk' ? 'uk' : 'en';
+  return matchLang(tag ?? '') ?? 'en';
 }
 
 /** Fills "{k}" and "{days}" in every text, including texts made by functions. */

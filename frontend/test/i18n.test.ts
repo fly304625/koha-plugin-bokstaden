@@ -2,7 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { detectLang, LANGS, pickLang, localize, WORDS, type Words } from '../src/i18n';
+import {
+  detectLang,
+  DRAFT_LANGS,
+  LANG_NAMES,
+  LANGS,
+  localize,
+  pickLang,
+  textDirection,
+  WORDS,
+  type Words,
+} from '../src/i18n';
 
 /** Every text of a language, functions called with sample arguments. */
 function texts(value: unknown, path = ''): [string, string][] {
@@ -38,18 +48,57 @@ describe('i18n', () => {
         expect(placeholders(text), `${lang}:${path}`).toEqual(placeholders(en.get(path) ?? ''));
   });
 
-  it('translates every text: Swedish and English are not left in Ukrainian', () => {
-    const uk = new Map(texts(WORDS.uk));
-    for (const lang of ['en', 'sv'] as const)
-      for (const [path, text] of texts(WORDS[lang]))
-        if (/[а-яіїєґ]/i.test(text)) expect.fail(`${lang}:${path} is Ukrainian: ${text} (${uk.get(path) ?? ''})`);
+  it('translates every text: no language is left in Ukrainian, nor in English', () => {
+    const en = new Map(texts(WORDS.en));
+    for (const lang of LANGS) {
+      if (lang === 'uk') continue;
+      for (const [path, text] of texts(WORDS[lang])) {
+        if (/[а-яіїєґ]/i.test(text)) expect.fail(`${lang}:${path} is Ukrainian: ${text}`);
+        // Short words may be the same in English (Demo, Statue, Page); whole sentences may not.
+        if (lang !== 'en' && text.length > 15 && text === en.get(path))
+          expect.fail(`${lang}:${path} is English: ${text}`);
+      }
+    }
+  });
+
+  it('names every language in that language and marks the unreviewed ones as drafts', () => {
+    expect(Object.keys(LANG_NAMES).sort()).toEqual([...LANGS].sort());
+    for (const lang of ['en', 'sv', 'uk'] as const) expect(DRAFT_LANGS.has(lang)).toBe(false);
+    for (const lang of DRAFT_LANGS) expect(LANGS).toContain(lang);
+  });
+
+  it('words every state of a plot and of a lamp in every language', () => {
+    for (const lang of LANGS) {
+      const w = WORDS[lang];
+      const states = (['locked', 'empty', 'site', 'built'] as const).map((state) => w.plotState(state, 'X'));
+      expect(new Set(states).size, lang).toBe(4);
+      expect(w.lampCard(true, '7'), lang).toContain('7');
+      expect(w.lampCard(false, '7'), lang).not.toBe(w.lampCard(true, '7'));
+    }
+  });
+
+  it('writes Arabic and Persian right to left, the rest left to right', () => {
+    expect(LANGS.filter((lang) => textDirection(lang) === 'rtl')).toEqual(['ar', 'fa']);
   });
 
   it.each([
     ['sv-SE', 'sv'],
     ['uk-UA', 'uk'],
     ['en', 'en'],
-    ['fi-FI', 'en'],
+    ['fi-FI', 'fi'],
+    ['de_DE', 'de'],
+    ['fr-CA', 'fr'],
+    ['pt-BR', 'pt-BR'],
+    ['pt-PT', 'pt-PT'],
+    ['pt', 'pt-PT'],
+    ['zh-Hant-TW', 'zh-Hant'],
+    ['zh-TW', 'zh-Hant'],
+    ['zh-Hans-CN', 'en'],
+    ['zh-CN', 'en'],
+    ['ar-Arab', 'ar'],
+    ['fa-Arab', 'fa'],
+    ['hi-IN', 'hi'],
+    ['ru-RU', 'en'],
     ['', 'en'],
     [null, 'en'],
   ])('detects %s as %s', (tag, expected) => {
@@ -67,12 +116,14 @@ describe('i18n', () => {
 
 describe('pickLang', () => {
   it('takes the first preferred language the plugin speaks', () => {
-    expect(pickLang(['de-DE', 'uk-UA', 'en-US'])).toBe('uk');
+    expect(pickLang(['ru-RU', 'uk-UA', 'en-US'])).toBe('uk');
+    expect(pickLang(['zh-CN', 'zh-TW'])).toBe('zh-Hant');
+    expect(pickLang(['de-DE', 'en-US'])).toBe('de');
     expect(pickLang(['sv-SE', 'uk'])).toBe('sv');
     expect(pickLang(['en-GB', 'uk'])).toBe('en');
   });
   it('falls back to English', () => {
-    expect(pickLang(['de', 'fr'])).toBe('en');
+    expect(pickLang(['ru', 'ja'])).toBe('en');
     expect(pickLang([])).toBe('en');
   });
 });
