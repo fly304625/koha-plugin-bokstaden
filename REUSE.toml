@@ -16,6 +16,7 @@ path = [
   "frontend/.prettierrc.json",
   "renovate.json",
   "docs/images/**",
+  "docs/keys/*.pub.pem",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Serge and the Bokstaden contributors"
