@@ -14,7 +14,6 @@
 | Koha-begrepp | I staden | Källa (endast läsning) |
 |---|---|---|
 | Filial (`branches`) | Stadsdel | `branches.branchcode`, `branchname` |
-| Samlingskod / exemplartyp | Byggnader i en stadsdel | `statistics.ccode`, `statistics.itemtype` (endast antal) |
 | Dagens utlån, omlån, återlämningar | Tända fönster, trafik | `statistics` grupperad på `branch`, `type`, dag |
 | Reservationer som väntar på hyllan | Fartyg i hamnen; rost efter N dagar | `reserves` där `found = 'W'`, `waitingdate` |
 | Försenade exemplar | Släckta gatlyktor | `issues.date_due < NOW()` grupperat per filial |
@@ -28,12 +27,14 @@
 | Läge | Standard | Vad lagras | Vem ser vad |
 |---|---|---|---|
 | **Lag** | ✅ på | Endast aggregat per filial | All personal ser staden; inga individuella uppgifter finns |
-| **Personligt (självvy)** | av | Pseudonyma räknare per anställd för de egna åtgärderna | Var och en ser bara sina egna framsteg |
-| **Topplista** | av, låst | Som personligt läge | Kräver personligt läge + uttrycklig intygan från administratören (se juridiska dokument) |
+| **Personligt (självvy)** — planerat, fas 2 | av | Pseudonyma räknare per anställd för de egna åtgärderna | Var och en ser bara sina egna framsteg |
+| **Topplista** — planerad, inte före personligt läge | av, låst | Som personligt läge | Kräver personligt läge + uttrycklig intygan från administratören (se juridiska dokument) |
+
+I dag finns bara lagläget.
 
 ## Uppdrag
 
-Version 0.0.4 har fyra inbyggda dagliga uppdrag (se nedan). Uppdragspaket planeras till fas 2. Ett uppdrag blir ett litet, deklarativt JSON-dokument:
+Spelet har fyra inbyggda dagliga uppdrag (se nedan). Uppdragspaket planeras till fas 2. Ett uppdrag blir ett litet, deklarativt JSON-dokument:
 
 ```json
 {

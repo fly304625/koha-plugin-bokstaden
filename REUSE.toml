@@ -1,6 +1,6 @@
 version = 1
 SPDX-PackageName = "Bokstaden"
-SPDX-PackageDownloadLocation = "https://github.com/<org>/koha-plugin-bokstaden"
+SPDX-PackageDownloadLocation = "https://github.com/fly304625/koha-plugin-bokstaden"
 
 # Files that cannot carry a comment header (Markdown, JSON, config, screenshots).
 [[annotations]]

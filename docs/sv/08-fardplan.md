@@ -1,23 +1,23 @@
 # 8. Färdplan
 
-Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd, inte löften.
+Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd, inte löften. ✅ markerar det som är klart; allt annat är planerat.
 
-## Fas 0 — Grund (2–3 veckor)
+## Fas 0 — Grund (klar)
 
-- Förråd, licens, REUSE, styrning, dokumentation på engelska, svenska och ukrainska, ADR:er
-- CI: lint, enhetstester, KTD-matris, REUSE, kontroll av dokumentationsparitet, SBOM
-- Plugin-skelettet installeras och avinstalleras rent, visar en "hej stad"-sida och `/world` med statiska data
-- Namnkontroll (EUIPO, PRV, GitHub, CPAN, npm)
+- ✅ Förråd, licens, REUSE, styrning, dokumentation på engelska, svenska och ukrainska, ADR:er
+- ✅ CI: lint, enhetstester, KTD-matris, REUSE, kontroll av dokumentationsparitet, gitleaks, CodeQL
+- ✅ Pluginen installeras, uppgraderas och avinstalleras rent
+- SBOM och Sigstore-signatur i varje release (releaseflödet skapar dem; releaserna till och med 0.0.6 har dem ännu inte)
 
 **Klart när:** en `.kpz` som byggts i CI kan installeras i KTD för alla Koha-versioner som stöds. Lokal kontroll: `scripts/ktd-smoke.sh` (`KOHA_VERSION=25.11 scripts/ktd-smoke.sh` för en stabil version).
 
-## Fas 1 — MVP: lagets stad (6–8 veckor)
+## Fas 1 — MVP: lagets stad (pågår)
 
-- Mätvärden: aktivitet per filial och dag, väntande reservationer (+ ålder), försenade lån
-- Stadsspelet (i 0.0.4): resurser från verkligt arbete, 4 slags dagliga uppdrag med länkar in i Koha, byggnader, ett gemensamt rådhus, veckostormar med mjuka insatser, säsonger och kapitel i berättelsen
-- 3D-stad i fyra världar + fullständig 2D-/textvy, tangentbordsstyrning, reducerad rörelse
-- Konfigurationssida med säkra standardvärden; gallring via `cronjob_nightly`
-- Språk: en, sv, uk; utkast för granskning av modersmålstalare: `de`, `es`, `fr`, `nl`, `pl`, `pt-BR`, `pt-PT`, `fi`, `ar`, `fa`, `hi`, `zh-Hant`
+- ✅ Mätvärden: aktivitet per filial och dag, väntande reservationer (+ ålder), försenade lån, reservationer att plocka, exemplar under transport
+- ✅ Stadsspelet (sedan 0.0.4): resurser från verkligt arbete, 4 slags dagliga uppdrag med länkar in i Koha, byggnader, ett gemensamt rådhus, veckostormar med mjuka insatser, säsonger och kapitel i berättelsen
+- ✅ 3D-stad i fyra världar + fullständig 2D-/textvy, tangentbordsstyrning, reducerad rörelse
+- ✅ Konfigurationssida med säkra standardvärden; gallring via `cronjob_nightly`
+- ✅ Språk: en, sv, uk; utkast för granskning av modersmålstalare (0.0.6): `de`, `es`, `fr`, `nl`, `pl`, `pt-BR`, `pt-PT`, `fi`, `ar`, `fa`, `hi`, `zh-Hant`
 - Säkerhetsgranskning, tillgänglighetsgranskning, prestandatest
 - **v0.1.0**, signerad
 

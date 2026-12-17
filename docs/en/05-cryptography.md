@@ -9,9 +9,9 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 | Use | Algorithm today | Quantum status | Plan |
 |---|---|---|---|
 | Transport (browser ↔ Koha) | TLS 1.3, terminated by the library's Apache/nginx | Hybrid PQ key exchange (`X25519MLKEM768`) is the default in OpenSSL 3.5+ and in current browsers | Documented server recommendation; the plugin cannot and should not do TLS itself |
-| Staff pseudonyms (personal mode) | HMAC-SHA-256, 256-bit secret key | Symmetric/hash: Grover's algorithm at most halves the security level → still ≥ 128-bit. **Quantum-safe as is** | Versioned format `v1.hmac-sha256:<hex>` so the algorithm can be swapped |
+| Pseudonyms: the optional once-per-session thanks check today, personal mode later | HMAC-SHA-256, 256-bit secret key | Symmetric/hash: Grover's algorithm at most halves the security level → still ≥ 128-bit. **Quantum-safe as is** | Versioned format `v1.hmac-sha256:<hex>` so the algorithm can be swapped |
 | Data at rest | Koha's database (library's responsibility) | — | No extra plugin-level encryption: it would add key-management risk without real benefit, because the plugin stores no secrets about patrons |
-| Release signatures | Sigstore/cosign (ECDSA) **+ ML-DSA-65 (FIPS 204)** detached signature | ML-DSA is post-quantum | Dual signing from the first release |
+| Release signatures | **ML-DSA-65 (FIPS 204)** detached signature, since 0.0.6 | ML-DSA is post-quantum | Add a Sigstore/cosign (ECDSA) signature next to it (planned) |
 | Federation between libraries (phase 3) | Hybrid signatures Ed25519 + ML-DSA-65 over aggregated, non-personal data; TLS with hybrid ML-KEM | Post-quantum | ADR-0002; implemented only when federation exists |
 
 ## Why not "encrypt everything with PQ"
@@ -25,7 +25,7 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 1. Every stored cryptographic value carries a version prefix (`v1.hmac-sha256:`).
 2. Algorithms are selected in one module (`Bokstaden::Crypto`), never inline.
 3. Keys are 256-bit from the OS CSPRNG (`/dev/urandom`), never derived from passwords or constants.
-4. Key location: preferably a file referenced from `koha-conf.xml` (outside the database); fallback: plugin data, with a visible warning on the configuration page.
+4. Key location: the thanks check uses a random key per day, kept in a plugin table and deleted when the day changes. For personal mode (planned): preferably a file referenced from `koha-conf.xml` (outside the database); fallback: plugin data, with a visible warning on the configuration page.
 5. Key rotation: a re-pseudonymisation routine exists from the first version that has personal mode.
 
 ## Server recommendations for libraries (non-binding)
@@ -39,17 +39,15 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 Each release contains:
 
 - `bokstaden-vX.Y.Z.kpz`
-- `bokstaden-vX.Y.Z.kpz.sigstore.json` — Sigstore bundle
-- `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65 signature
-- `bokstaden-release-mldsa65.pub.pem` — also published in the repository and on the project website
-- `bokstaden-vX.Y.Z.cdx.json` — SBOM
+- `bokstaden-vX.Y.Z.kpz.sha256` — SHA-256 checksum
+- `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65 signature (since 0.0.6)
+- `bokstaden-release-mldsa65.pub.pem` — the public key, also in the repository under [`docs/keys/`](../keys/)
+
+A Sigstore bundle (`.sigstore.json`) and an SBOM (`.cdx.json`) are planned; releases up to 0.0.6 do not have them.
 
 ```sh
-# Classical (Sigstore)
-cosign verify-blob bokstaden-vX.Y.Z.kpz \
-  --bundle bokstaden-vX.Y.Z.kpz.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<org>/koha-plugin-bokstaden/' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+# Checksum
+sha256sum -c bokstaden-vX.Y.Z.kpz.sha256
 
 # Post-quantum (needs OpenSSL >= 3.5)
 openssl pkeyutl -verify -rawin -pubin -inkey bokstaden-release-mldsa65.pub.pem \

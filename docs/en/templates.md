@@ -12,6 +12,8 @@
 
 ## B. Information to staff — personal self-view mode
 
+_Templates B–E are for personal mode, which is planned for phase 2 and not in the plugin yet._
+
 > In addition to team totals, you can see your own progress. To make this possible the system counts actions you perform in Koha (for example checkouts you process). Only you can see your counters; they are stored under a pseudonym and deleted after [90] days. You can switch it off at any time under *Bokstaden → My settings*, without any consequence.
 >
 > Purpose: [motivation and learning]. Legal basis: [legitimate interest / public task — state which]. The data is **not** used for performance evaluation, pay or any decision about you.
@@ -33,7 +35,7 @@
 >
 > The employer intends to [enable personal self-view mode] in the Bokstaden plugin from [date]. Purpose: [...]. Data processed: [...]. Safeguards: [list from the DPIA]. The employer requests negotiation under MBL § 11 before a decision is taken. The DPIA is attached.
 
-## E. Administrator attestation (built into the plugin)
+## E. Administrator attestation (planned in the plugin, with personal mode)
 
 Before the leaderboard can be unlocked, the administrator must confirm:
 

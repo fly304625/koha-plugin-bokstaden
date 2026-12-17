@@ -1,7 +1,5 @@
 # Bokstaden — ett spellager för Koha
 
-> **Arbetsnamn.** Kontrollera att namnet är ledigt (EUIPO, PRV, GitHub, CPAN) före första publika release — se [docs/sv/06-integritet-och-juridik.md](docs/sv/06-integritet-och-juridik.md#varumärken-och-namn).
-
 [English](README.md) · **Svenska** · [Українська](README.uk.md)
 
 Bokstaden är en fri plugin med öppen källkod för bibliotekssystemet [Koha](https://koha-community.org). Den förvandlar det vardagliga biblioteksarbetet — utlån, återlämningar, reservationer, uppföljning av försenade lån, katalogisering, datastädning — till en levande 3D-stad som personalen bygger *tillsammans*.
@@ -44,8 +42,8 @@ Pre-alfa (0.0.6). Stadsspelet fungerar i Koha: fyra världar, resurser från gå
 2. **Endast läsning, minimalt.** Pluginen läser aggregat från Koha. I personalläget läser den aldrig titlar, låntagares identitet eller lånehistorik.
 3. **Inget lämnar servern.** Inga CDN:er, ingen telemetri, inga typsnitt från tredje part, ingen "ring hem"-funktion.
 4. **Tillgänglig som standard.** En fullständig 2D-/textvy, tangentbordsstyrning och stöd för reducerad rörelse ingår i kärnan.
-5. **Kryptoflexibel och kvantmedveten.** Där kryptografi används är algoritmerna versionerade och utbytbara; releaser har en kvantsäker signatur bredvid den klassiska.
-6. **Kvalitet är en funktion.** Strikt lintning, tester i riktig Koha (koha-testing-docker), signerade releaser, SBOM, reproducerbara byggen.
+5. **Kryptoflexibel och kvantmedveten.** Där kryptografi används är algoritmerna versionerade och utbytbara; releaser har en kvantsäker signatur (ML-DSA-65, sedan 0.0.6).
+6. **Kvalitet är en funktion.** Strikt lintning, tester i riktig Koha (koha-testing-docker), reproducerbara byggen, signerade releaser.
 
 ## Dokumentation
 
@@ -63,14 +61,14 @@ Pre-alfa (0.0.6). Stadsspelet fungerar i Koha: fyra världar, resurser från gå
 | Mallar för bibliotek | [mallar](docs/sv/mallar.md) | [templates](docs/en/templates.md) | [шаблони](docs/uk/templates.md) |
 | Beslut (ADR) | [docs/adr](docs/adr/) | [docs/adr](docs/adr/) | [docs/adr](docs/adr/) |
 
-## Installation (efter första release)
+## Installation
 
 1. Aktivera plugins i `koha-conf.xml` (`<enable_plugins>1</enable_plugins>`) och systeminställningen `UseKohaPlugins`.
-2. Ladda ner `.kpz` från GitHub-releasen och **verifiera signaturerna** (se [docs/sv/05-kryptografi.md](docs/sv/05-kryptografi.md#verifiera-en-release)).
+2. Ladda ner `.kpz` från [GitHub-releaserna](https://github.com/fly304625/koha-plugin-bokstaden/releases) och **verifiera den** (se [docs/sv/05-kryptografi.md](docs/sv/05-kryptografi.md#verifiera-en-release)).
 3. Ladda upp den under *Administration → Hantera plugins*.
 4. Läs [mallarna för bibliotek](docs/sv/mallar.md) innan du aktiverar något utöver lagläget.
 
-Koha-versioner som stöds: de versioner som Koha-gemenskapen underhåller vid releasetillfället (för närvarande 24.11 och senare). CI-matrisen är den gällande källan.
+Koha-versioner som stöds: de versioner som Koha-gemenskapen underhåller vid releasetillfället. CI-matrisen (`main`, `stable`, `oldstable`) är den gällande källan.
 
 ## Bidra
 
@@ -78,6 +76,6 @@ Se [CONTRIBUTING.md](CONTRIBUTING.md). Säkerhetsproblem: [SECURITY.md](SECURITY
 
 ## Licens
 
-GPL-3.0-or-later, samma som Koha. Se [LICENSE](LICENSE). Komponenter från tredje part och deras licenser finns i SBOM som bifogas varje release.
+GPL-3.0-or-later, samma som Koha. Se [LICENSE](LICENSE). Komponenter från tredje part finns i `frontend/package-lock.json`; en SBOM med deras licenser i varje release är planerad.
 
 "Koha" används beskrivande enligt [Kohas policy för varumärkesanvändning](https://koha-community.org/?p=3144). Bokstaden är en plugin från gemenskapen och ingen officiell Koha-produkt.

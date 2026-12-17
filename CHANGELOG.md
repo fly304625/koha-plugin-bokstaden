@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- The documentation (English, Swedish and Ukrainian) describes only what the plugin and its releases have today; planned work is marked as planned. The working-name notes are gone: the name check found no other use of "Bokstaden". `SECURITY.md` and `docs/keys/README.md` now also have Ukrainian.
+
 ## [0.0.6] - 2026-12-17
 
 ### Added

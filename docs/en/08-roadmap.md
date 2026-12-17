@@ -1,23 +1,23 @@
 # 8. Roadmap
 
-Estimates assume one developer working part time; they are planning aids, not promises.
+Estimates assume one developer working part time; they are planning aids, not promises. ✅ marks what is done; everything else is planned.
 
-## Phase 0 — Foundation (2–3 weeks)
+## Phase 0 — Foundation (done)
 
-- Repository, licence, REUSE, governance, docs EN/SV/UK, ADRs
-- CI: lint, unit tests, KTD matrix, REUSE, docs parity check, SBOM
-- Plugin skeleton installs, uninstalls cleanly, serves a "hello town" page and `/world` with static data
-- Name check (EUIPO, PRV, GitHub, CPAN, npm)
+- ✅ Repository, licence, REUSE, governance, docs EN/SV/UK, ADRs
+- ✅ CI: lint, unit tests, KTD matrix, REUSE, docs parity check, gitleaks, CodeQL
+- ✅ The plugin installs, upgrades and uninstalls cleanly
+- SBOM and Sigstore signature on every release (the release workflow makes them; releases up to 0.0.6 do not have them yet)
 
 **Exit:** a `.kpz` built in CI installs on KTD for all supported Koha versions. Local check: `scripts/ktd-smoke.sh` (`KOHA_VERSION=25.11 scripts/ktd-smoke.sh` for a stable version).
 
-## Phase 1 — MVP: team town (6–8 weeks)
+## Phase 1 — MVP: team town (in progress)
 
-- Metrics: activity per branch/day, holds waiting (+ age), overdues
-- Town game (in 0.0.4): resources from real work, 4 daily task types with links into Koha, buildings, a shared town hall, weekly storms with soft stakes, seasons and story chapters
-- 3D town in four worlds + full 2D/text view, keyboard control, reduced motion
-- Configuration page with safe defaults; retention purge via `cronjob_nightly`
-- i18n: en, sv, uk; drafts for review by native speakers: `de`, `es`, `fr`, `nl`, `pl`, `pt-BR`, `pt-PT`, `fi`, `ar`, `fa`, `hi`, `zh-Hant`
+- ✅ Metrics: activity per branch/day, holds waiting (+ age), overdues, holds to pull, items in transit
+- ✅ Town game (since 0.0.4): resources from real work, 4 daily task types with links into Koha, buildings, a shared town hall, weekly storms with soft stakes, seasons and story chapters
+- ✅ 3D town in four worlds + full 2D/text view, keyboard control, reduced motion
+- ✅ Configuration page with safe defaults; retention purge via `cronjob_nightly`
+- ✅ i18n: en, sv, uk; drafts for review by native speakers (0.0.6): `de`, `es`, `fr`, `nl`, `pl`, `pt-BR`, `pt-PT`, `fi`, `ar`, `fa`, `hi`, `zh-Hant`
 - Security review, accessibility review, performance test
 - **v0.1.0** release, signed
 

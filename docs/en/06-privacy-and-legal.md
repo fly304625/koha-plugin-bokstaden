@@ -14,20 +14,20 @@
 
 - **GPL-3.0-or-later**, same as Koha. The plugin loads Koha's Perl modules, so a GPL-compatible licence is required in practice.
 - Every file carries an SPDX header; the repository is [REUSE](https://reuse.software)-compliant (checked in CI).
-- Dependencies must be GPL-3.0-compatible (MIT, BSD, Apache-2.0, LGPL, OFL for fonts). CI rejects unknown or incompatible licences in the SBOM.
+- Dependencies must be GPL-3.0-compatible (MIT, BSD, Apache-2.0, LGPL, OFL for fonts). Licences are checked by hand when a dependency is added; an automated check on an SBOM is planned.
 - Contributions are accepted under the **Developer Certificate of Origin** (`Signed-off-by`), no CLA.
 - AI-assisted contributions are welcome but must be reviewed by a human who can vouch for them under the DCO; generated code must not reproduce third-party code with incompatible licences.
 
 ## Trademarks and naming
 
 - "Koha" is a trademark held in trust by Horowhenua Library Trust. Its usage policy allows descriptive use. We use "for Koha"/"a game layer for Koha" and never put "Koha" first in the product name or logo.
-- "Bokstaden" is a working name. Before v1.0: search EUIPO, the Swedish PRV database, GitHub, CPAN and npm; register the domain; consider not registering a trademark at all (community project) but keep the name consistent.
+- "Bokstaden" (Swedish: *the book town*) is the name of the project. It is not registered as a trademark; the project uses it consistently. A search on 2026-12-17 in TMview (EUIPO and national offices, including the Swedish PRV), GitHub, npm and CPAN found no other use of the name.
 
 ## GDPR — staff data
 
 ### Team mode (default)
 
-Only branch-level aggregates are read and stored (e.g. "Branch A: 143 checkouts today"). For most branches this is not personal data. **Edge case:** a one-person branch makes branch counts effectively personal. Mitigations: small-number suppression (k = 5) on breakdowns, and the configuration page warns when a branch has very few active staff accounts.
+Only branch-level aggregates are read and stored (e.g. "Branch A: 143 checkouts today"). For most branches this is not personal data. **Edge case:** a one-person branch makes branch counts effectively personal. Mitigation: small-number suppression (k = 5) on breakdowns. Planned: a warning on the configuration page when a branch has very few active staff accounts.
 
 
 The town game (resources, buildings, tasks, storms, thanks) stores branch codes and counts only: no staff or patron identifier, and for thanks not even the sending branch. The audit trail has no staff identifier. Tasks and storms count real fixes per branch; a count below *k* is never shown, and progress is shown in quarters.
@@ -36,9 +36,9 @@ The town game (resources, buildings, tasks, storms, thanks) stores branch codes 
 
 **Optional: one thanks per login session, checked on the server.** A library can switch this on in the configuration. The server then stores a *mark* for each thanks: a keyed hash (HMAC-SHA-256) of the Koha session id and the thanked branch, under a random key that exists for one day only. Neither the session id, the staff member nor the sending branch is stored. When the day changes, the key and all marks of the previous day are deleted, so older thanks cannot be linked to anyone. **Limit:** during the same day, someone with access to the database and to Koha's session table could recompute the marks and find out which branches a given session thanked that day. The configuration page says so next to the choice. Switching back to the default deletes all marks at once.
 
-### Personal mode (opt-in)
+### Personal mode (opt-in, planned)
 
-When enabled, the plugin counts actions per staff member. That is personal data and — in an employment context — can be **monitoring of employees**. Built-in safeguards:
+Personal mode is not in the plugin yet; it is planned for phase 2. This section is the design it must follow. When enabled, the plugin counts actions per staff member. That is personal data and — in an employment context — can be **monitoring of employees**. Built-in safeguards:
 
 - self-view only; nobody, including administrators, sees another person's counters in the UI;
 - pseudonymised storage (HMAC with a key outside the database where possible);
@@ -76,7 +76,7 @@ Loading fonts or scripts from third-party servers sends the visitor's IP address
 - Non-monetised free and open-source software developed outside a commercial activity is **outside** the CRA.
 - If an organisation supports the project on a sustained basis for commercial use by others, it may become an **open-source software steward** (light obligations; steward reporting from 11 December 2027).
 - If anyone **monetises** the plugin itself (paid licences, paid-only features, charging for the product), that party is likely a **manufacturer**, with vulnerability and incident reporting obligations already applying since 11 September 2026 and full obligations from 11 December 2027.
-- Project policy: the plugin is never sold; paid services (installation, hosting, custom quests) are offered, if at all, separately by service providers. Regardless of legal status, we already follow CRA-style practices: SECURITY.md, coordinated disclosure, SBOM, defined support period (each minor version supported until the next minor + 6 months), security updates free of charge.
+- Project policy: the plugin is never sold; paid services (installation, hosting, custom quests) are offered, if at all, separately by service providers. Regardless of legal status, we already follow CRA-style practices: SECURITY.md, coordinated disclosure, defined support period (each minor version supported until the next minor + 6 months), security updates free of charge.
 
 ## Public procurement (information for service providers)
 

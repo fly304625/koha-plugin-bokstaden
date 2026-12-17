@@ -7,8 +7,8 @@ En ändring är klar när:
 1. Den följer SOLID/KISS/DRY och den befintliga strukturen; inga provisoriska lösningar utan en ADR.
 2. Perl klarar `perltidy` (projektets `.perltidyrc`, i linje med Koha) och `perlcritic` (allvarlighetsgrad 3, projektets `.perlcriticrc`).
 3. TypeScript klarar `tsc --strict`, ESLint och Prettier.
-4. Tester finns och går igenom: enhetstester, databasberoende tester i koha-testing-docker, enhetstester för gränssnittet och helhetstester med tillgänglighetsskanning.
-5. Testtäckningen minskar inte; `Privacy`, `Crypto` och `Metrics::*` håller ≥ 95 % satstäckning.
+4. Tester finns och går igenom: enhetstester, databasberoende tester i koha-testing-docker, enhetstester för gränssnittet. Helhetstester med tillgänglighetsskanning är planerade.
+5. Planerat: testtäckningen mäts och minskar inte; `Privacy`, `Crypto` och `Metrics` håller ≥ 95 % satstäckning.
 6. `openapi.json` är giltig och varje väg har `x-koha-authorization`.
 7. Dokumentationen är uppdaterad **på engelska, svenska och ukrainska** (CI kontrollerar att alla tre träden innehåller samma numrerade kapitel).
 8. CHANGELOG har en post; synliga texter finns på `en`, `sv`, `uk`.
@@ -16,18 +16,18 @@ En ändring är klar när:
 
 ## Verktyg
 
-| Område | Verktyg |
-|---|---|
-| Perl-formatering | perltidy (Koha-stil, 120 kolumner) |
-| Perl-lint | Perl::Critic |
-| Perl-tester | Test::More, Test::MockModule, `t::lib::TestBuilder` (Koha), Devel::Cover |
-| Koha-integration | koha-testing-docker (KTD) i CI för flera Koha-versioner |
-| Gränssnitt | TypeScript (strikt), ESLint, Prettier, Vitest |
-| Helhetstest + tillgänglighet | Playwright + axe-core mot KTD |
-| Statisk analys | Semgrep (Perl- och TS-regler), CodeQL (JS/TS), gitleaks |
-| Beroenden | Renovate/Dependabot, OSV-Scanner, licenskontroll av SBOM |
-| Licenser | REUSE lint |
-| Leveranskedja | GitHub Actions fastlåsta på commit-SHA, OpenSSF Scorecard, SLSA-ursprungsintyg |
+| Område | Används | Planerat |
+|---|---|---|
+| Perl-formatering | perltidy (Koha-stil, 120 kolumner) | |
+| Perl-lint | Perl::Critic | |
+| Perl-tester | Test::More, Test::Exception, `t::lib::TestBuilder` (Koha) | Devel::Cover |
+| Koha-integration | koha-testing-docker (KTD) i CI: Koha `main`, `stable`, `oldstable` | |
+| Gränssnitt | TypeScript (strikt), ESLint, Prettier, Vitest | |
+| Helhetstest + tillgänglighet | | Playwright + axe-core mot KTD |
+| Statisk analys | CodeQL (JS/TS), gitleaks | Semgrep (Perl- och TS-regler) |
+| Beroenden | Låsfil, `npm ci --ignore-scripts`; Renovate konfigurerat | Renovate aktivt, OSV-Scanner, licenskontroll mot en SBOM |
+| Licenser | REUSE lint | |
+| Leveranskedja | Reproducerbart `.kpz`, ML-DSA-65-signatur på releaser | GitHub Actions fastlåsta på commit-SHA, OpenSSF Scorecard, SLSA-ursprungsintyg |
 
 ## Teststrategi
 
@@ -35,17 +35,17 @@ En ändring är klar när:
 |---|---|---|
 | Enhet (Perl) | Beräkning av mätvärden, tröskelvärden för integritet, validering av konfiguration, kryptoformat | `prove` utan Koha-databas |
 | Databasberoende (Perl) | Riktig SQL mot Kohas schema med genererade data (`t::lib::TestBuilder`) | KTD |
-| API | OpenAPI-kontrakt, behörigheter (403 för icke-personal), CSRF på osäkra metoder | KTD + `Test::Mojo` |
+| API | OpenAPI-kontrakt och behörigheter (enhetstest); CSRF och behörigheter kontrollerade för hand i KTD | Automatiska `Test::Mojo`-tester planerade |
 | Gränssnitt, enhet | Världslägets reducerare, 2D-vyn, fullständiga översättningar | Vitest |
-| Helhet | Inloggning → verktygssida → världen visas i 3D och 2D; väg med enbart tangentbord | Playwright |
-| Tillgänglighet | axe-core: inga allvarliga/kritiska avvikelser | Playwright |
-| Prestanda | `/world` mot en databas med 1 M rader i `statistics` | Nattligt CI-jobb |
+| Helhet (planerat) | Inloggning → verktygssida → världen visas i 3D och 2D; väg med enbart tangentbord | Playwright |
+| Tillgänglighet (planerat) | axe-core: inga allvarliga/kritiska avvikelser | Playwright |
+| Prestanda (planerat) | `/world` mot en databas med 1 M rader i `statistics` | Nattligt CI-jobb |
 
 ## Versioner och releaser
 
 - Semantisk versionering. Pluginens `$VERSION` är den enda sanningskällan; `package.json` synkroniseras med skript.
-- Releaser byggs endast från taggar, reproducerbart, signeras två gånger (Sigstore + ML-DSA-65), med SBOM och ursprungsintyg.
-- Conventional Commits för läsbar historik och automatiska utkast till ändringslogg.
+- Releaser byggs reproducerbart och signeras med ML-DSA-65 på den frånkopplade signeringsmaskinen. Planerat: releaseflödet lägger till en Sigstore-signatur, en SBOM och ursprungsintyg i varje release.
+- Commit-meddelanden: en kort engelsk rubrik i imperativ, en brödtext som säger varför.
 
 ## Granskning
 

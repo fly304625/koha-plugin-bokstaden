@@ -1,7 +1,5 @@
 # Bokstaden — a game layer for Koha
 
-> **Working name.** "Bokstaden" (Swedish: *the book town*). Check name availability (EUIPO, PRV, GitHub, CPAN) before the first public release — see [docs/en/06-privacy-and-legal.md](docs/en/06-privacy-and-legal.md#trademarks-and-naming).
-
 **English** · [Svenska](README.sv.md) · [Українська](README.uk.md)
 
 Bokstaden is a free, open-source plugin for the [Koha](https://koha-community.org) integrated library system. It turns everyday library work — checkouts, returns, holds, overdue follow-up, cataloguing, data cleanup — into a living 3D town that the staff build *together*.
@@ -44,8 +42,8 @@ Pre-alpha (0.0.6). The town game works in Koha: four worlds, resources from yest
 2. **Read-only and minimal.** The plugin reads aggregates from Koha. It never reads titles, patron identities or loan histories in staff mode.
 3. **Nothing leaves the server.** No CDNs, no telemetry, no web fonts from third parties, no "phone home".
 4. **Accessible by default.** A full 2D/text view, keyboard control and reduced-motion support are part of the core, not an add-on.
-5. **Crypto-agile and quantum-aware.** Where cryptography is used, algorithms are versioned and swappable; release artefacts carry a post-quantum signature next to the classical one.
-6. **Quality is a feature.** Strict linting, tests in real Koha (koha-testing-docker), signed releases, SBOM, reproducible builds.
+5. **Crypto-agile and quantum-aware.** Where cryptography is used, algorithms are versioned and swappable; releases carry a post-quantum signature (ML-DSA-65, since 0.0.6).
+6. **Quality is a feature.** Strict linting, tests in real Koha (koha-testing-docker), reproducible builds, signed releases.
 
 ## Documentation
 
@@ -63,14 +61,14 @@ Pre-alpha (0.0.6). The town game works in Koha: four worlds, resources from yest
 | Templates for libraries | [templates](docs/en/templates.md) | [mallar](docs/sv/mallar.md) | [шаблони](docs/uk/templates.md) |
 | Decisions (ADR) | [docs/adr](docs/adr/) | [docs/adr](docs/adr/) | [docs/adr](docs/adr/) |
 
-## Installing (once released)
+## Installing
 
 1. Enable plugins in `koha-conf.xml` (`<enable_plugins>1</enable_plugins>`) and the `UseKohaPlugins` system preference.
-2. Download the `.kpz` from the GitHub release and **verify its signatures** (see [docs/en/05-cryptography.md](docs/en/05-cryptography.md#verifying-a-release)).
+2. Download the `.kpz` from the [GitHub releases](https://github.com/fly304625/koha-plugin-bokstaden/releases) and **verify it** (see [docs/en/05-cryptography.md](docs/en/05-cryptography.md#verifying-a-release)).
 3. Upload it under *Administration → Manage plugins*.
 4. Read the [templates for libraries](docs/en/templates.md) before enabling anything beyond team mode.
 
-Supported Koha versions: the versions maintained by the Koha community at release time (currently 24.11 and newer). The CI matrix is the source of truth.
+Supported Koha versions: the versions maintained by the Koha community at release time. The CI matrix (`main`, `stable`, `oldstable`) is the source of truth.
 
 ## Contributing
 
@@ -78,6 +76,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## Licence
 
-GPL-3.0-or-later, the same as Koha. See [LICENSE](LICENSE). Third-party components and their licences are listed in the SBOM attached to every release.
+GPL-3.0-or-later, the same as Koha. See [LICENSE](LICENSE). Third-party components are listed in `frontend/package-lock.json`; an SBOM with their licences on every release is planned.
 
 "Koha" is used descriptively under the [Koha Trademark Usage Policy](https://koha-community.org/?p=3144). Bokstaden is a community plugin and is not an official Koha product.

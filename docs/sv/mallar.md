@@ -12,6 +12,8 @@
 
 ## B. Information till personalen — personligt självvyläge
 
+_Mallarna B–E gäller personligt läge, som är planerat till fas 2 och ännu inte finns i pluginen._
+
 > Utöver lagets summor kan du se dina egna framsteg. För att det ska fungera räknar systemet åtgärder som du utför i Koha (till exempel utlån som du registrerar). Bara du kan se dina räknare; de lagras under en pseudonym och raderas efter [90] dagar. Du kan när som helst stänga av funktionen under *Bokstaden → Mina inställningar*, utan några konsekvenser.
 >
 > Ändamål: [motivation och lärande]. Rättslig grund: [berättigat intresse / uppgift av allmänt intresse — ange vilken]. Uppgifterna används **inte** för bedömning av prestationer, lönesättning eller andra beslut om dig.
@@ -33,7 +35,7 @@
 >
 > Arbetsgivaren avser att [aktivera personligt självvyläge] i pluginen Bokstaden från och med [datum]. Ändamål: [...]. Uppgifter som behandlas: [...]. Skyddsåtgärder: [lista från konsekvensbedömningen]. Arbetsgivaren påkallar förhandling enligt 11 § MBL innan beslut fattas. Konsekvensbedömningen bifogas.
 
-## E. Administratörens intygan (inbyggd i pluginen)
+## E. Administratörens intygan (planerad i pluginen, med personligt läge)
 
 Innan topplistan kan låsas upp måste administratören bekräfta:
 

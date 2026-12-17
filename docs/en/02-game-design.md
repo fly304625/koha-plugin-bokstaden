@@ -14,7 +14,6 @@
 | Koha concept | In the town | Source (read-only) |
 |---|---|---|
 | Branch (`branches`) | District | `branches.branchcode`, `branchname` |
-| Collection code / item type | Buildings in a district | `statistics.ccode`, `statistics.itemtype` (counts only) |
 | Checkouts, renewals, returns today | Lit windows, traffic | `statistics` grouped by `branch`, `type`, day |
 | Holds waiting on the shelf | Ships in the harbour; rust after N days | `reserves` where `found = 'W'`, `waitingdate` |
 | Overdue items | Dark street lamps | `issues.date_due < NOW()` grouped by branch |
@@ -28,12 +27,14 @@
 | Mode | Default | What is stored | Who sees what |
 |---|---|---|---|
 | **Team** | ✅ on | Branch-level aggregates only | Every staff user sees the town; no individual data exists |
-| **Personal (self-view)** | off | Pseudonymous per-staff counters for actions the person did | Each person sees only their own progress |
-| **Leaderboard** | off, locked | As personal | Requires personal mode + an explicit administrator attestation (see legal docs) |
+| **Personal (self-view)** — planned, phase 2 | off | Pseudonymous per-staff counters for actions the person did | Each person sees only their own progress |
+| **Leaderboard** — planned, not before personal mode | off, locked | As personal | Requires personal mode + an explicit administrator attestation (see legal docs) |
+
+Only team mode exists today.
 
 ## Quests
 
-Version 0.0.4 has four built-in daily tasks (see below). Quest packs are planned for phase 2. A quest will be a small, declarative JSON document:
+The game has four built-in daily tasks (see below). Quest packs are planned for phase 2. A quest will be a small, declarative JSON document:
 
 ```json
 {

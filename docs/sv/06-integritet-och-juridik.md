@@ -14,20 +14,20 @@
 
 - **GPL-3.0-or-later**, samma som Koha. Pluginen laddar Kohas Perl-moduler, så en GPL-kompatibel licens krävs i praktiken.
 - Varje fil har ett SPDX-huvud; förrådet följer [REUSE](https://reuse.software) (kontrolleras i CI).
-- Beroenden måste vara kompatibla med GPL-3.0 (MIT, BSD, Apache-2.0, LGPL, OFL för typsnitt). CI avvisar okända eller inkompatibla licenser i SBOM.
+- Beroenden måste vara kompatibla med GPL-3.0 (MIT, BSD, Apache-2.0, LGPL, OFL för typsnitt). Licenser kontrolleras för hand när ett beroende läggs till; en automatisk kontroll mot en SBOM är planerad.
 - Bidrag tas emot enligt **Developer Certificate of Origin** (`Signed-off-by`), utan CLA.
 - AI-assisterade bidrag välkomnas men måste granskas av en människa som kan stå för dem enligt DCO; genererad kod får inte återge tredjepartskod med inkompatibel licens.
 
 ## Varumärken och namn
 
 - "Koha" är ett varumärke som förvaltas av Horowhenua Library Trust. Policyn tillåter beskrivande användning. Vi skriver "för Koha"/"ett spellager för Koha" och sätter aldrig "Koha" först i produktnamn eller logotyp.
-- "Bokstaden" är ett arbetsnamn. Före v1.0: sök hos EUIPO, i PRV:s databas, på GitHub, CPAN och npm; registrera domänen; överväg att inte registrera något varumärke alls (gemenskapsprojekt) men håll namnet konsekvent.
+- "Bokstaden" är projektets namn. Det är inte registrerat som varumärke; projektet använder det konsekvent. En sökning 2026-12-17 i TMview (EUIPO och nationella myndigheter, även PRV), på GitHub, npm och CPAN hittade ingen annan användning av namnet.
 
 ## GDPR — personalens uppgifter
 
 ### Lagläge (standard)
 
-Endast aggregat per filial läses och lagras (t.ex. "Filial A: 143 utlån i dag"). För de flesta filialer är detta inte personuppgifter. **Gränsfall:** på en filial med en enda anställd blir filialens siffror i praktiken personliga. Åtgärder: undertryckning av små tal (k = 5) i uppdelningar, och konfigurationssidan varnar när en filial har mycket få aktiva personalkonton.
+Endast aggregat per filial läses och lagras (t.ex. "Filial A: 143 utlån i dag"). För de flesta filialer är detta inte personuppgifter. **Gränsfall:** på en filial med en enda anställd blir filialens siffror i praktiken personliga. Åtgärd: undertryckning av små tal (k = 5) i uppdelningar. Planerat: en varning på konfigurationssidan när en filial har mycket få aktiva personalkonton.
 
 
 Stadsspelet (resurser, byggnader, uppdrag, stormar, tack) sparar bara filialkoder och antal: ingen identitet för personal eller låntagare, och för tack inte ens den avsändande filialen. Granskningsloggen har ingen personalidentitet. Uppdrag och stormar räknar verkliga åtgärder per filial; ett antal under *k* visas aldrig, och framsteg visas i fjärdedelar.
@@ -36,9 +36,9 @@ Stadsspelet (resurser, byggnader, uppdrag, stormar, tack) sparar bara filialkode
 
 **Valfritt: ett tack per inloggning, kontrollerat på servern.** Ett bibliotek kan slå på detta i inställningarna. Servern sparar då ett *märke* för varje tack: en nyckelad hash (HMAC-SHA-256) av Koha-sessionens id och den tackade filialen, med en slumpnyckel som bara finns en dag. Varken sessionens id, den anställda eller den avsändande filialen sparas. När dagen byts raderas nyckeln och alla märken från föregående dag, så äldre tack kan inte kopplas till någon. **Begränsning:** under samma dag kan den som har åtkomst till databasen och Kohas sessionstabell räkna om märkena och se vilka filialer en viss session tackade den dagen. Inställningssidan säger det bredvid valet. Att gå tillbaka till standardläget raderar alla märken direkt.
 
-### Personligt läge (frivilligt)
+### Personligt läge (frivilligt, planerat)
 
-När läget är aktiverat räknar pluginen åtgärder per anställd. Det är personuppgifter och — i en anställning — kan det vara **övervakning av anställda**. Inbyggda skydd:
+Personligt läge finns ännu inte i pluginen; det är planerat till fas 2. Det här avsnittet är den design det måste följa. När läget är aktiverat räknar pluginen åtgärder per anställd. Det är personuppgifter och — i en anställning — kan det vara **övervakning av anställda**. Inbyggda skydd:
 
 - endast självvy; ingen, inte heller administratörer, ser någon annans räknare i gränssnittet;
 - pseudonymiserad lagring (HMAC med nyckel utanför databasen där det går);
@@ -76,7 +76,7 @@ Att ladda typsnitt eller skript från tredjepartsservrar skickar besökarens IP-
 - Fri programvara med öppen källkod som inte tjänas pengar på och utvecklas utanför kommersiell verksamhet ligger **utanför** CRA.
 - Om en organisation varaktigt stöder projektet för andras kommersiella användning kan den bli **förvaltare av programvara med öppen källkod** (lätta skyldigheter; rapportering för förvaltare från den 11 december 2027).
 - Om någon **tjänar pengar på** själva pluginen (betalda licenser, funktioner endast mot betalning, betalning för produkten) är den parten sannolikt **tillverkare**, med skyldighet att rapportera sårbarheter och incidenter redan från den 11 september 2026 och fullständiga skyldigheter från den 11 december 2027.
-- Projektets policy: pluginen säljs aldrig; betaltjänster (installation, drift, egna uppdrag) erbjuds i så fall separat av tjänsteleverantörer. Oavsett rättslig ställning följer vi redan CRA-liknande rutiner: SECURITY.md, samordnat offentliggörande, SBOM, definierad supportperiod (varje mindre version stöds till nästa mindre version + 6 månader), kostnadsfria säkerhetsuppdateringar.
+- Projektets policy: pluginen säljs aldrig; betaltjänster (installation, drift, egna uppdrag) erbjuds i så fall separat av tjänsteleverantörer. Oavsett rättslig ställning följer vi redan CRA-liknande rutiner: SECURITY.md, samordnat offentliggörande, definierad supportperiod (varje mindre version stöds till nästa mindre version + 6 månader), kostnadsfria säkerhetsuppdateringar.
 
 ## Offentlig upphandling (information till tjänsteleverantörer)
 
