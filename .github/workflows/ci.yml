@@ -69,9 +69,12 @@ jobs:
           BOKSTADEN_FORBIDDEN: ${{ secrets.BOKSTADEN_FORBIDDEN }}
         run: ./scripts/check-forbidden.sh
       - uses: fsfe/reuse-action@v5
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The whole history every time: the action's diff range breaks on a
+      # repository's first push. Known false positives: .gitleaksignore.
+      - name: gitleaks (whole history)
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo
+          zricethezav/gitleaks:v8.24.3 git /repo --redact -v
 
   koha:
     name: Koha ${{ matrix.koha-version }} (koha-testing-docker)
