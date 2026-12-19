@@ -50,3 +50,13 @@ The attestation (name, date) is stored in the plugin audit table.
 ## F. Patron information (phase 3, reading garden)
 
 > The reading garden is optional. If you turn it on, your garden grows from your own loans. Nobody else — not even library staff — can see your garden. We do not show or share titles. You can turn it off and delete your garden at any time. Loan information is protected by secrecy (OSL 40:3).
+
+## G. Information to staff — lobby screens
+
+> **The Bokstaden town on a screen in [place]**
+>
+> From [date] a screen in [place] shows the Bokstaden town, where visitors can see it. It shows a picture only: how lit each district is, boats for holds waiting, dark lamps for overdue items, lanterns for thanks, buildings and the week's storm. It shows no numbers, no titles, no patrons and nothing about any individual employee. [District X / the whole town] is shown.
+>
+> The screen is not used to evaluate anyone. If you think the screen says something about you as a person, for example because your branch is small, tell [contact]: we can hide the district names or switch the screen off.
+>
+> Controller: [library / municipality]. Data protection officer: [contact]. In Sweden: the unions have been informed [and negotiation under MBL § 11 has taken place on (date)].

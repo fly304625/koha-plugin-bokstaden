@@ -29,9 +29,11 @@ header (the standard C<Authorization> header belongs to Koha's own login
 methods). Whoever is logged in to Koha in the same browser does not matter:
 the answer is the same picture for every caller with the same secret.
 
-Read only: the route answers GET and changes nothing but the screen's
-I<last seen> time. The answer comes from the same cache as C</world>, so
-any number of screens cause at most one recomputation per interval.
+The route answers GET and stores nothing from the caller: it writes the
+screen's I<last seen> time, and when the town is not cached, building it
+moves the game to today, as the first staff visit of the day does. The
+answer comes from the same cache as C</world>, so any number of screens
+cause at most one recomputation per interval.
 
 =head1 METHODS
 

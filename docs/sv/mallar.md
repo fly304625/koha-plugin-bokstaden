@@ -50,3 +50,13 @@ Intygan (namn, datum) sparas i pluginens granskningstabell.
 ## F. Information till låntagare (fas 3, lästrädgård)
 
 > Lästrädgården är frivillig. Om du aktiverar den växer din trädgård utifrån dina egna lån. Ingen annan — inte heller bibliotekets personal — kan se din trädgård. Vi visar eller delar inga titlar. Du kan när som helst stänga av den och radera din trädgård. Uppgifter om lån skyddas av sekretess (OSL 40 kap. 3 §).
+
+## G. Information till personalen — entréskärmar
+
+> **Bokstadens stad på en skärm i [plats]**
+>
+> Från [datum] visar en skärm i [plats] Bokstadens stad, där besökare kan se den. Den visar bara en bild: hur upplyst varje stadsdel är, båtar för väntande reservationer, släckta lyktor för försenade lån, lyktor för tack, byggnader och veckans storm. Den visar inga siffror, inga titlar, inga låntagare och inget om någon enskild anställd. [Stadsdel X / hela staden] visas.
+>
+> Skärmen används inte för att bedöma någon. Om du tycker att skärmen säger något om dig som person, till exempel för att din filial är liten, säg till [kontakt]: vi kan dölja stadsdelarnas namn eller stänga av skärmen.
+>
+> Personuppgiftsansvarig: [bibliotek / kommun]. Dataskyddsombud: [kontakt]. Facken har informerats [och förhandling enligt MBL § 11 har skett den (datum)].
