@@ -15,7 +15,8 @@ import {
 import { startDisplay, type TownFactory } from '../src/displayApp';
 import type { Town } from '../src/town3d';
 
-const TOKEN = 'abcdefghijABCDEFGHIJ0123456789-_abcdefghijk';
+// A made-up secret with the real shape: 43 URL-safe Base64 characters.
+const TOKEN = `${'A'.repeat(20)}-_${'b'.repeat(21)}`;
 const base = '/api/v1/contrib/bokstaden';
 const page = { pathname: `${base}/static/assets/display.html`, hash: `#t=${TOKEN}` };
 
