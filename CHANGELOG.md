@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.9] - 2026-12-19
+
 ### Added
 - The `.kpz` carries the licence (`LICENSE`) and the notices of the third-party code in the bundle (`THIRD-PARTY-NOTICES.txt`, generated from the lockfile) in the plugin directory.
 - Tests of the REST routes inside Koha (`t/db_dependent/routes.t`): login and permissions, the CSRF check on every change, and the same `404` for every refused lobby screen request.

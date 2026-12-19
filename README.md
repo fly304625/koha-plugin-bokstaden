@@ -34,7 +34,7 @@ The game speaks the language of the Koha staff interface, falling back to Englis
 
 ## Status
 
-Pre-alpha (0.0.8). The town game works in Koha: four worlds, resources from yesterday's real work, daily tasks that open the right Koha pages, buildings, a weekly storm the whole library holds back together, and story chapters, plus a full text view. Lobby screens (off by default) show the town full screen without a login: a picture only, no numbers. See the [game design](docs/en/02-game-design.md) and the [roadmap](docs/en/08-roadmap.md).
+Pre-alpha (0.0.9). The town game works in Koha: four worlds, resources from yesterday's real work, daily tasks that open the right Koha pages, buildings, a weekly storm the whole library holds back together, and story chapters, plus a full text view. Lobby screens (off by default) show the town full screen without a login: a picture only, no numbers. See the [game design](docs/en/02-game-design.md) and the [roadmap](docs/en/08-roadmap.md).
 
 ## Principles
 
