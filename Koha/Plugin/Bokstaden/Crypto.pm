@@ -5,10 +5,11 @@ package Koha::Plugin::Bokstaden::Crypto;
 
 use Modern::Perl;
 
-use Digest::SHA qw(hmac_sha256_hex);
-use Exporter    qw(import);
+use Digest::SHA  qw(hmac_sha256_hex sha256_hex);
+use MIME::Base64 qw(encode_base64url);
+use Exporter     qw(import);
 
-our @EXPORT_OK = qw(generate_key pseudonym parse_tagged);
+our @EXPORT_OK = qw(generate_key pseudonym parse_tagged random_token token_digest);
 
 =head1 NAME
 
@@ -25,7 +26,7 @@ quantum attackers (Grover), so no post-quantum replacement is needed here.
 
 =cut
 
-use constant {KEY_BYTES => 32, CURRENT_VERSION => 'v1', CURRENT_ALG => 'hmac-sha256',};
+use constant {KEY_BYTES => 32, CURRENT_VERSION => 'v1', CURRENT_ALG => 'hmac-sha256', DIGEST_ALG => 'sha256'};
 
 =head1 FUNCTIONS
 
@@ -60,6 +61,33 @@ sub pseudonym {
     die "Identifier is required\n"                       if !defined $identifier || !length $identifier;
 
     return CURRENT_VERSION . q{.} . CURRENT_ALG . q{:} . hmac_sha256_hex(q{} . $identifier, $key);
+}
+
+=head2 random_token( [ $random_source ] )
+
+Returns a new secret for a link: 32 random bytes as 43 characters of
+URL-safe Base64 (C<A-Z a-z 0-9 - _>).
+
+=cut
+
+sub random_token {
+    my ($source) = @_;
+    return encode_base64url(generate_key($source));
+}
+
+=head2 token_digest( $token )
+
+Returns the tagged SHA-256 digest of a link secret, for example
+C<v1.sha256:3f9a...>. Only the digest is stored: the secret has 256 random
+bits, so the digest cannot be reversed by guessing, and no key is needed.
+
+=cut
+
+sub token_digest {
+    my ($token) = @_;
+
+    die "Token is required\n" if !defined $token || !length $token;
+    return CURRENT_VERSION . q{.} . DIGEST_ALG . q{:} . sha256_hex(q{} . $token);
 }
 
 =head2 parse_tagged( $value )

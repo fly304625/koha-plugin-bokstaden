@@ -7,7 +7,7 @@ use Modern::Perl;
 use Test::More;
 use Test::Exception;
 
-use Koha::Plugin::Bokstaden::Crypto qw(generate_key pseudonym parse_tagged);
+use Koha::Plugin::Bokstaden::Crypto qw(generate_key pseudonym parse_tagged random_token token_digest);
 
 subtest 'generate_key' => sub {
     my $a = generate_key();
@@ -29,6 +29,20 @@ subtest 'pseudonym is tagged, stable and keyed' => sub {
 subtest 'pseudonym input checks' => sub {
     throws_ok { pseudonym('short',  1) } qr/at least 32 bytes/,        'short key';
     throws_ok { pseudonym('k' x 32, q{}) } qr/Identifier is required/, 'empty identifier';
+};
+
+subtest 'random_token and token_digest' => sub {
+    my $a = random_token();
+    like($a, qr/\A[A-Za-z0-9_-]{43}\z/, '43 URL-safe characters');
+    isnt(random_token(), $a, 'two tokens differ');
+
+    my $d = token_digest($a);
+    like($d, qr/\Av1\.sha256:[0-9a-f]{64}\z/, 'tagged digest');
+    is(token_digest($a), $d, 'deterministic');
+    isnt(token_digest(random_token()), $d, 'depends on the token');
+    unlike($d, qr/\Q$a\E/, 'the token is not in its digest');
+    throws_ok { token_digest(q{}) } qr/Token is required/, 'empty token';
+    is((parse_tagged($d))[1], 'sha256', 'parse_tagged reads it');
 };
 
 subtest 'parse_tagged' => sub {

@@ -18,14 +18,19 @@ export default defineConfig({
     // Third-party licences are shipped in the SBOM and THIRD-PARTY-NOTICES, not as comments with URLs.
     license: false,
     rolldownOptions: {
-      input: fileURLToPath(new URL('src/main.ts', import.meta.url)),
+      // app: the staff page (Koha template tool.tt); display.html: the lobby screen page.
+      input: {
+        app: fileURLToPath(new URL('src/main.ts', import.meta.url)),
+        display: fileURLToPath(new URL('display.html', import.meta.url)),
+      },
       output: {
         // Content hashes in every file name: a new build gets new URLs, so browsers never keep an old bundle.
-        // The Koha template finds the entry files through bundle.json (scripts/gen-staticapi.mjs).
-        entryFileNames: 'app-[hash].js',
-        chunkFileNames: '[name]-[hash].js',
-        assetFileNames: (asset) =>
-          asset.names.some((n) => n.endsWith('.css')) ? 'app-[hash][extname]' : '[name]-[hash][extname]',
+        // The Koha template finds the entry files through bundle.json (scripts/gen-staticapi.mjs);
+        // display.html keeps its name, because each screen's link points to it.
+        entryFileNames: '[name]-[hash].js',
+        // Lazy chunks (the 3D town) keep their name; code that both pages use is "shared".
+        chunkFileNames: (chunk) => (chunk.isDynamicEntry ? '[name]-[hash].js' : 'shared-[hash].js'),
+        assetFileNames: '[name]-[hash][extname]',
       },
     },
   },
@@ -35,7 +40,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/town3d.ts', 'src/main.ts'],
+      exclude: ['src/town3d.ts', 'src/main.ts', 'src/displayPage.ts'],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },
   },

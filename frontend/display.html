@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- A lobby screen: opened from a link that ends in #t=<the screen's secret>. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="robots" content="noindex, nofollow" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+        />
+        <title>Bokstaden</title>
+    </head>
+    <body class="bokstaden-display">
+        <main id="bokstaden-display" class="bokstaden">
+            <noscript><p>Bokstaden needs JavaScript. / Bokstaden kräver JavaScript.</p></noscript>
+        </main>
+        <script type="module" src="./src/displayPage.ts"></script>
+    </body>
+</html>

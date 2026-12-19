@@ -7,6 +7,7 @@
  * after small-number suppression; progress values are quarters.
  */
 
+import { darkLamps, harbour, lanternCount } from './townModel';
 import type { Count, District, World } from './world';
 
 export type Res = 'light' | 'bricks' | 'cargo' | 'sparks';
@@ -356,16 +357,15 @@ export function parseState(input: unknown): GameState {
   };
 }
 
-/** What the 3D town draws for a branch: its plots become park decorations. */
+/** What the 3D town draws for a branch: counts become things to draw, plots park decorations. */
 export function toDistrict(b: Branch): District {
   return {
     code: b.code,
     name: b.name,
-    holdsWaiting: b.holdsWaiting,
-    overdues: b.overdues,
     light: b.light,
-    rust: b.rust,
-    thanks: b.thanks,
+    harbour: harbour(b.holdsWaiting, b.rust),
+    darkLamps: darkLamps(b.overdues),
+    lanterns: lanternCount(b.thanks),
     decor: b.plots.flatMap((p) => {
       if (p.state === 'built') return [{ slot: p.slot, item: p.item }];
       if (p.state === 'site') return [{ slot: p.slot, item: 'site' }];

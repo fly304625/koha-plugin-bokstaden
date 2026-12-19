@@ -15,10 +15,11 @@ use Koha::Plugin::Bokstaden::Config;
 use Koha::Plugin::Bokstaden::Game;
 use Koha::Plugin::Bokstaden::Metrics;
 use Koha::Plugin::Bokstaden::Retention;
+use Koha::Plugin::Bokstaden::Screens;
 use Koha::Plugin::Bokstaden::Snapshot;
 use Koha::Plugin::Bokstaden::Town;
 
-our $VERSION         = '0.0.7';
+our $VERSION         = '0.0.8';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -26,7 +27,7 @@ our $metadata = {    ## no critic (Variables::ProhibitPackageVars)
     name            => 'Bokstaden',
     author          => 'Serge and the Bokstaden contributors',
     date_authored   => '2026-12-16',
-    date_updated    => '2026-12-17',
+    date_updated    => '2026-12-19',
     minimum_version => $MINIMUM_VERSION,
     maximum_version => undef,
     version         => $VERSION,
@@ -109,6 +110,31 @@ sub town {
     );
 }
 
+=head2 screens
+
+Lobby screens and their links.
+
+=cut
+
+sub screens {
+    my ($self) = @_;
+    return Koha::Plugin::Bokstaden::Screens->new(
+        dbh   => C4::Context->dbh,
+        table => sub { $self->get_qualified_table_name(@_) },
+    );
+}
+
+=head2 display_path
+
+Where a lobby screen's page is served; its secret goes after C<#t=>.
+
+=cut
+
+sub display_path {
+    my ($self) = @_;
+    return '/api/v1/contrib/' . $self->api_namespace . '/static/assets/display.html';
+}
+
 =head2 tool
 
 Renders the staff page that loads the bundled frontend.
@@ -134,8 +160,11 @@ sub tool {
 
 =head2 configure
 
-Shows and saves the configuration. Saving requires POST with C<op=cud-save>
-and a valid CSRF token (enforced by Koha).
+Shows and saves the configuration and the lobby screens. Every change is a
+POST with an C<op> that starts with C<cud->, so Koha checks its CSRF token:
+C<cud-save> (settings), C<cud-screen-add>, C<cud-screen-update>,
+C<cud-screen-new-link> and C<cud-screen-remove>. A new link is shown once,
+on the page that answers the change, and is not kept anywhere.
 
 =cut
 
@@ -145,7 +174,11 @@ sub configure {
     my $cgi    = $self->{cgi};
     my $op     = $cgi->param('op') // q{};
     my $config = $self->config;
-    my @errors;
+    my (@errors, @screen_errors, $new_link);
+
+    my $branches = Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh)->branches;
+    my @themes   = Koha::Plugin::Bokstaden::Config->choices('default_theme');
+    my $screens  = $self->screens;
 
     if ($op eq 'cud-save') {
         my %input = map { $_ => scalar $cgi->param($_) } Koha::Plugin::Bokstaden::Config->editable_keys;
@@ -160,16 +193,61 @@ sub configure {
             return $self->go_home;
         }
     }
+    elsif ($op =~ /\Acud-screen-/xms) {
+        my $known  = {branches => [map { $_->{code} } @{$branches}], themes => \@themes};
+        my $result = _change_screen($screens, $op, $cgi, $known);
+        $new_link      = $result->{link};
+        @screen_errors = @{$result->{errors} // []};
+    }
+
+    my $base = C4::Context->preference('staffClientBaseURL') // q{};
+    $base =~ s{/+\z}{}xms;
 
     my $template = $self->get_template({file => 'templates/configure.tt'});
     $template->param(
-        config       => $config->to_hashref,
-        errors       => \@errors,
-        themes       => [Koha::Plugin::Bokstaden::Config->choices('default_theme')],
-        thanks_modes => [Koha::Plugin::Bokstaden::Config->choices('thanks_mode')],
+        config        => $config->to_hashref,
+        errors        => \@errors,
+        themes        => \@themes,
+        thanks_modes  => [Koha::Plugin::Bokstaden::Config->choices('thanks_mode')],
+        branches      => $branches,
+        screens       => $screens->list,
+        screen_errors => \@screen_errors,
+        new_link      => $new_link ? $base . $self->display_path . '#t=' . $new_link : undef,
     );
 
     return $self->output_html($template->output);
+}
+
+# One change to the lobby screens. Returns { link => $new_secret } or { errors => [ field... ] }.
+sub _change_screen {
+    my ($screens, $op, $cgi, $known) = @_;
+
+    my $id = $cgi->param('screen') // q{};
+    $id = $id =~ /\A[0-9]{1,9}\z/xms ? 0 + $id : 0;
+    my $missing = {errors => ['screen']};
+
+    if ($op eq 'cud-screen-new-link') {
+        my $token = $screens->new_link($id) or return $missing;
+        return {link => $token};
+    }
+    if ($op eq 'cud-screen-remove') {
+        return $screens->remove($id) ? {} : $missing;
+    }
+
+    my ($settings, $errors)
+        = Koha::Plugin::Bokstaden::Screens->validate(
+        {map { $_ => scalar $cgi->param($_) } qw(label branchcode theme rotate names)},
+        %{$known});
+    return {errors => $errors} if @{$errors};
+
+    if ($op eq 'cud-screen-add') {
+        my (undef, $token) = $screens->add($settings);
+        return {link => $token};
+    }
+    if ($op eq 'cud-screen-update') {
+        return $screens->update($id, $settings) ? {} : $missing;
+    }
+    return {errors => ['op']};
 }
 
 =head1 TABLES
@@ -185,7 +263,7 @@ the previous version's.
 
 =cut
 
-my @TABLES = qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark);
+my @TABLES = qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark screen);
 
 # Tables of earlier versions: migrated by upgrade() and always dropped on uninstall.
 my @LEGACY = qw(quest_state wallet decor);
@@ -312,6 +390,19 @@ sub _ddl {
             mark VARCHAR(100) NOT NULL,
             PRIMARY KEY (day, mark)
         ) $TABLE_OPTIONS",
+
+        # 0.0.8: lobby screens. Only the digest of a screen's secret is stored, never the secret.
+        "CREATE TABLE IF NOT EXISTS ${\ $t->('screen') } (
+            id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            label        VARCHAR(64)  NOT NULL,
+            token_digest VARCHAR(100) NOT NULL UNIQUE,
+            branchcode   VARCHAR(10)  NULL,
+            theme        VARCHAR(16)  NULL,
+            rotate       TINYINT      NOT NULL DEFAULT 1,
+            names        TINYINT      NOT NULL DEFAULT 1,
+            created_on   DATE         NOT NULL,
+            last_seen    DATETIME     NULL
+        ) $TABLE_OPTIONS",
     );
 }
 
@@ -421,6 +512,8 @@ marks of 0.0.4 are deleted unless the library chose the C<session> mode
 
 =item 0.0.7: an install made under the class name of 0.0.6 and earlier is
 taken over by L</install> (L</adopt_earlier_install>).
+
+=item 0.0.8: the C<screen> table of lobby screens is created.
 
 =back
 

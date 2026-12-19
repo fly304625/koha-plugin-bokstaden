@@ -17,6 +17,7 @@ subtest 'defaults are safe' => sub {
     is($c->get('k_threshold'),          5,   'k = 5');
     is($c->get('retention_daily_days'), 400, 'daily retention 400 days');
     is($c->get('cache_seconds'),        60,  'cache 60 s');
+    is($c->get('display_mode'),         0,   'lobby screens off');
 };
 
 subtest 'invalid stored values fall back to defaults' => sub {

@@ -10,6 +10,7 @@ Ja, vi designar för postkvantkryptografi (PQC) redan nu. Hotet från kvantdator
 |---|---|---|---|
 | Transport (webbläsare ↔ Koha) | TLS 1.3, som bibliotekets Apache/nginx avslutar | Hybrid kvantsäkert nyckelutbyte (`X25519MLKEM768`) är standard i OpenSSL 3.5+ och i aktuella webbläsare | Dokumenterad serverrekommendation; pluginen kan och ska inte sköta TLS själv |
 | Pseudonymer: i dag den valfria kontrollen av ett tack per session, senare personligt läge | HMAC-SHA-256, 256-bitars hemlig nyckel | Symmetriskt/hash: Grovers algoritm halverar högst säkerhetsnivån → fortfarande ≥ 128 bitar. **Kvantsäkert som det är** | Versionerat format `v1.hmac-sha256:<hex>` så att algoritmen kan bytas |
+| Länkar till entréskärmar | 256-bitars slumpmässig hemlighet; pluginen lagrar dess SHA-256-sammandrag | Hash av ett 256-bitars slumpvärde: fortfarande ≥ 128 bitar mot Grover. **Kvantsäkert som det är** | Versionerat format `v1.sha256:<hex>` |
 | Lagrad data | Kohas databas (bibliotekets ansvar) | — | Ingen extra kryptering på pluginnivå: den skulle ge risker i nyckelhanteringen utan verklig nytta, eftersom pluginen inte lagrar några hemligheter om låntagare |
 | Signering av releaser | **Fristående ML-DSA-65-signatur (FIPS 204)**, sedan 0.0.6 | ML-DSA är kvantsäker | En Sigstore/cosign-signatur (ECDSA) bredvid, sedan 0.0.7 |
 | Federation mellan bibliotek (fas 3) | Hybridsignaturer Ed25519 + ML-DSA-65 över aggregerade, icke-personliga data; TLS med hybrid ML-KEM | Kvantsäker | ADR-0002; genomförs först när federation finns |
@@ -22,7 +23,7 @@ Ja, vi designar för postkvantkryptografi (PQC) redan nu. Hotet från kvantdator
 
 ## Regler för kryptoflexibilitet
 
-1. Varje lagrat kryptografiskt värde har ett versionsprefix (`v1.hmac-sha256:`).
+1. Varje lagrat kryptografiskt värde har ett versionsprefix (`v1.hmac-sha256:`, `v1.sha256:`).
 2. Algoritmerna väljs i en enda modul (`Bokstaden::Crypto`), aldrig direkt i koden.
 3. Nycklar är 256 bitar från operativsystemets CSPRNG (`/dev/urandom`), aldrig härledda från lösenord eller konstanter.
 4. Nyckelns plats: kontrollen av tack använder en slumpnyckel per dag, som sparas i en plugintabell och raderas när dagen byts. För personligt läge (planerat): helst en fil som anges i `koha-conf.xml` (utanför databasen); reserv: plugindata, med en synlig varning på konfigurationssidan.

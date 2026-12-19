@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-19
+
+### Added
+- Lobby screens: the town full screen for a screen where visitors can see it, without a login. A screen shows a picture only (lit windows, boats, dark lamps, lanterns, buildings, the storm), no numbers. Off by default; the library switches them on in the configuration and adds screens there. Each screen has its own secret link, shown once, and its own settings: name, the district the camera stays on, world, turning camera, district names. A new link or removing the screen stops the old link at once.
+- `GET /display`, the one route without a staff login: it checks the screen's secret (only its SHA-256 digest is stored) and answers `404` to everything else. Table `screen`.
+
+### Changed
+- The bundle has two pages: the staff page and `display.html`. Code that both use is in `shared-<hash>.js`.
+
 ## [0.0.7] - 2026-12-17
 
 ### Changed

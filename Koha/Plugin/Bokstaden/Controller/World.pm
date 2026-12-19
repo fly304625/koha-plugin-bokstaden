@@ -39,26 +39,38 @@ sub get {
     my $c = shift->openapi->valid_input or return;
 
     return try {
-        my $cache = Koha::Caches->get_instance;
-        my $world = $cache->get_from_cache(CACHE_KEY);
-
-        unless ($world) {
-            my $plugin = Koha::Plugin::Bokstaden->new;
-            my $config = $plugin->config;
-            $world = Koha::Plugin::Bokstaden::Service::World->new(
-                metrics => Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh),
-                config  => $config,
-                game    => $plugin->game,
-                town    => $plugin->town,
-            )->build;
-            $cache->set_in_cache(CACHE_KEY, $world, {expiry => $config->get('cache_seconds')});
-        }
-
-        return $c->render(status => 200, openapi => {%{$world}, you => {branch => current_branch($c)}});
+        return $c->render(status => 200, openapi => {%{cached_town()}, you => {branch => current_branch($c)}});
     }
     catch {
         $c->unhandled_exception($_);
     };
+}
+
+=head2 cached_town( [ $plugin ] )
+
+The town as everyone sees it, from the cache or built now and cached for
+C<cache_seconds>. Lobby screens (L<Koha::Plugin::Bokstaden::Controller::Display>)
+share it.
+
+=cut
+
+sub cached_town {
+    my ($plugin) = @_;
+
+    my $cache = Koha::Caches->get_instance;
+    my $world = $cache->get_from_cache(CACHE_KEY);
+    return $world if $world;
+
+    $plugin //= Koha::Plugin::Bokstaden->new;
+    my $config = $plugin->config;
+    $world = Koha::Plugin::Bokstaden::Service::World->new(
+        metrics => Koha::Plugin::Bokstaden::Metrics->new(dbh => C4::Context->dbh),
+        config  => $config,
+        game    => $plugin->game,
+        town    => $plugin->town,
+    )->build;
+    $cache->set_in_cache(CACHE_KEY, $world, {expiry => $config->get('cache_seconds')});
+    return $world;
 }
 
 =head2 current_branch( $c )

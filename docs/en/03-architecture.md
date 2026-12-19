@@ -33,16 +33,19 @@ flowchart LR
 |---|---|---|
 | `Bokstaden.pm` | Plugin entry: metadata, `install`/`upgrade`/`uninstall`, `tool`, `configure`, `api_routes`, `api_namespace`, `static_routes`, `cronjob_nightly` | Thin; no business logic |
 | `Bokstaden::Controller::World` | REST controller (Mojolicious + OpenAPI) | Validates input, calls service, renders JSON |
+| `Bokstaden::Controller::Display` | REST controller of `GET /display` for lobby screens | No staff login; checks the screen's secret; same cache as `/world` |
 | `Bokstaden::Controller::Game` | REST controller for the game actions and thanks | Checks CSRF, finds the branch the staff member is logged in at, maps refusals to 400/403/409/429 |
 | `Bokstaden::Rules` | The game rules without a database: buildings, income, tasks, storms | Pure functions and constants; unit-tested |
 | `Bokstaden::Game` | Applies the rules to the plugin tables: the game day, snapshot, actions | One transaction per action; guarded updates so resources never go below zero |
 | `Bokstaden::Store` | Shared helpers for the plugin's own tables, including the audit row | Table names only through `get_qualified_table_name` |
 | `Bokstaden::Snapshot` | Nightly copy of yesterday's counts per branch into `daily` | Counts only; idempotent |
+| `Bokstaden::Screens` | Lobby screens: settings, secret links, last seen | Stores only the SHA-256 digest of a screen's secret |
+| `Bokstaden::Display` | What a lobby screen may see: the town as drawn, from an allow list | Pure functions; counts become drawn quantities |
 | `Bokstaden::Town` | Thanks: daily counts and limit per branch; optional once-a-day rule per session | Stores no sender; see privacy |
 | `Bokstaden::Service::World` | Builds the world model from aggregates | Pure functions where possible; DB handle injected for testability |
 | `Bokstaden::Metrics` | The metrics: activity, holds waiting, overdues, holds to pull, items in transit | Each returns counts per branch; reviewed SQL with placeholders |
 | `Bokstaden::Privacy` | Small-number suppression | Pure functions |
-| `Bokstaden::Crypto` | Random keys and versioned HMAC pseudonyms | Used by the optional per-session thanks check |
+| `Bokstaden::Crypto` | Random keys, versioned HMAC pseudonyms and digests | Used by the optional per-session thanks check and by lobby screen links |
 | `Bokstaden::Retention` | Deletes data older than the configured retention | Run by `cronjob_nightly` |
 | `Bokstaden::Config` | Typed, validated configuration with safe defaults | Stored via `store_data`/`retrieve_data` |
 | Frontend (`frontend/`) | TypeScript, three.js, Vite build | Output copied into the plugin bundle; no external requests |
@@ -51,6 +54,7 @@ flowchart LR
 
 - **Tool page**: `plugins/run.pl?class=…&method=tool` renders a minimal page that loads the bundled frontend from `static_routes`.
 - **REST API**: `api_routes` + `api_namespace = 'bokstaden'` → `/api/v1/contrib/bokstaden/world`. Authorisation through `x-koha-authorization` (staff access: `catalogue`). Configuration endpoints need the `plugins: configure` permission.
+- **Lobby screens**: `display.html` is a static file of the bundle (`/api/v1/contrib/bokstaden/static/assets/display.html`). A screen's link ends in `#t=<secret>`; the page sends the secret to `GET /display` in the `X-Bokstaden-Display` header, without cookies. That route declares no `x-koha-authorization`, so Koha lets it through without a login, and the plugin checks the secret itself.
 - **CSRF**: every state-changing form uses `op=cud-…` and `[% INCLUDE 'csrf-token.inc' %]`; the plugin's REST write routes check the session's CSRF token themselves, because Koha's REST API does not (see API below).
 - **Nightly job**: `cronjob_nightly` starts the game day (income, tasks, the weekly storm), deletes the thanks marks of earlier days and purges data older than the configured retention.
 
@@ -69,6 +73,7 @@ All tables are created with `get_qualified_table_name()` and dropped on uninstal
 | `storm` | One row per week: kind, goal, dam, outcome, reward, chapter | No |
 | `season` | Season number, start, town level, storms held back | No |
 | `thanks` | Thanks received per branch and day; the sender is not stored | No |
+| `screen` | Lobby screens (since 0.0.8): name, settings, SHA-256 digest of the secret, created, last seen | No |
 | `thanks_key`, `thanks_mark` | Only in the optional "one per session" thanks mode: random key of the day and keyed marks; deleted when the day changes, and emptied when the mode is off | No (see privacy) |
 | `player` | **Planned personal mode** (phase 2): HMAC pseudonym, counters, opt-in flag | Yes (pseudonymous). Not created by any current version; uninstall drops it if an old preview left it |
 
@@ -79,6 +84,7 @@ Version 0.0.4 moves the 0.0.3 decorations to built plots (bench and flower bed b
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | GET | `/world` | `catalogue` | Current town: districts, metrics, quests, cosmetic state |
+| GET | `/display` | None: the screen's secret in `X-Bokstaden-Display` | The town as a lobby screen draws it, without counts; `404` when lobby screens are off or the secret is unknown |
 | POST | `/build` | `catalogue` | Build on a plot of your own district, or start a shared building |
 | POST | `/contribute` | `catalogue` | Help build a shared building (the town hall) |
 | POST | `/lamp-street` | `catalogue` | Light the lamp street: one more plot |
@@ -90,7 +96,7 @@ Version 0.0.4 moves the 0.0.3 decorations to built plots (bench and flower bed b
 
 Planned with quest packs and personal mode (phase 2), not in the API yet: `GET /quests`, `GET /me`, `PUT /me/preferences`.
 
-The OpenAPI document (`openapi.json`) is the contract; a unit test checks that it parses and that every route declares its permission.
+The OpenAPI document (`openapi.json`) is the contract; a unit test checks that it parses and that every route declares its permission, except `GET /display`, which the test names as the one public route.
 
 ## Performance budget
 

@@ -36,6 +36,12 @@ The town game (resources, buildings, tasks, storms, thanks) stores branch codes 
 
 **Optional: one thanks per login session, checked on the server.** A library can switch this on in the configuration. The server then stores a *mark* for each thanks: a keyed hash (HMAC-SHA-256) of the Koha session id and the thanked branch, under a random key that exists for one day only. Neither the session id, the staff member nor the sending branch is stored. When the day changes, the key and all marks of the previous day are deleted, so older thanks cannot be linked to anyone. **Limit:** during the same day, someone with access to the database and to Koha's session table could recompute the marks and find out which branches a given session thanked that day. The configuration page says so next to the choice. Switching back to the default deletes all marks at once.
 
+### Lobby screens
+
+A lobby screen (off by default) shows the town where visitors can see it, so it shows less than the staff page: no numbers at all. The plugin sends a screen only what it draws: district names (Koha's branch names), how lit each district is (in quarters), the number of boats (one per 5 holds waiting, at most 6) and how many of them are rusty, dark street lamps (one per 10 overdues, at most 5), thanks lanterns (at most 12), the buildings and the week's storm. These come from the same suppressed branch aggregates as the staff town: a count below *k* shows as mist or not at all. No titles, patrons or staff, no counts, tasks or resources.
+
+For each screen the plugin stores its name, its settings, the digest of its secret, the day it was added and when it last asked for the town. Nothing about the people who look at the screen. The screen's page sends no cookies; like any page of the staff interface, it is served by the library's own Koha server.
+
 ### Personal mode (opt-in, planned)
 
 Personal mode is not in the plugin yet; it is planned for phase 2. This section is the design it must follow. When enabled, the plugin counts actions per staff member. That is personal data and — in an employment context — can be **monitoring of employees**. Built-in safeguards:

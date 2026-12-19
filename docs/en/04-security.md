@@ -6,12 +6,12 @@ Target: **OWASP ASVS 5.0 Level 2** for the plugin's own code, plus Koha's coding
 
 | Threat | Example | Mitigation |
 |---|---|---|
-| **S**poofing | Unauthenticated access to `/world` | Koha session auth; `x-koha-authorization` on every route; no anonymous endpoints |
+| **S**poofing | Unauthenticated access to `/world` | Koha session auth; `x-koha-authorization` on every route but one: `GET /display` for lobby screens, which checks a per-screen secret instead (see [Lobby screens](#lobby-screens)) |
 | **T**ampering | Forged POST changes configuration | Koha CSRF (`cud-` ops + token); configuration requires `plugins: configure`; strict input validation |
 | **R**epudiation | What changed in the town, and when? | Game actions write a plugin audit row with a timestamp and no staff id. Planned with personal mode: an audit row for enabling it and for the administrator attestation |
 | **I**nformation disclosure | Re-identifying a staff member or patron from small counts | Team mode stores no per-person data; small-number suppression (k = 5 by default) for any breakdown; no titles or patron ids ever leave the DB |
 | **I**nformation disclosure | Third-party requests leak IP addresses | No CDNs or external fonts; CSP-ready bundle; CI test fails on any absolute external URL in the bundle |
-| **D**enial of service | Expensive aggregation on every request | 60 s cache; bounded date ranges; indexed columns; one recomputation per minute |
+| **D**enial of service | Expensive aggregation on every request | 60 s cache, shared by staff pages and lobby screens; bounded date ranges; indexed columns; one recomputation per minute. `GET /display` builds nothing until the secret is known |
 | **E**levation of privilege | SQL injection via quest packs | Quest packs contain no SQL; metrics are code with placeholders only; JSON schema validation of packs |
 | Supply chain | Compromised npm/CPAN dependency | Lockfile, `npm ci --ignore-scripts`, gitleaks and CodeQL in CI, ML-DSA-65 release signature. Planned: GitHub Actions pinned by SHA, Renovate (configured, not yet active), OSV-Scanner, SBOM |
 
@@ -26,6 +26,7 @@ Target: **OWASP ASVS 5.0 Level 2** for the plugin's own code, plus Koha's coding
 | Retention of daily aggregates | 400 days |
 | Retention of personal counters | 90 days (for the planned personal mode) |
 | External network access | None (no setting exists to enable it in phases 1–2) |
+| Lobby screens | Off |
 
 ## Coding rules (enforced in review and CI)
 
@@ -33,8 +34,23 @@ Target: **OWASP ASVS 5.0 Level 2** for the plugin's own code, plus Koha's coding
 2. All Template Toolkit output filtered (`| html`, `| uri`, `| $raw` only with a written justification).
 3. Frontend writes text with `textContent`, never `innerHTML` with data.
 4. No `eval` of strings, no `system`/backticks, no file paths from user input.
-5. Every endpoint declares its permission in `openapi.json`; a CI test fails if a route lacks `x-koha-authorization`.
+5. Every endpoint declares its permission in `openapi.json`; a CI test fails if a route lacks `x-koha-authorization`. The only exception is `GET /display`, named in that test, which must answer `404` to anything but a valid screen secret.
 6. Errors return generic messages to the client; details go to the Koha log without personal data.
+
+## Lobby screens
+
+A lobby screen shows the town without a staff login, so it is the one part of the plugin that anyone who can reach the Koha staff interface could call. It is built so that this exposes as little as possible:
+
+- **Off by default.** The library switches lobby screens on in the configuration (`plugins: configure` permission). While they are off, `GET /display` answers `404` to everyone.
+- **One secret per screen.** Each screen gets 32 random bytes from the OS CSPRNG, shown once as part of its link (`…/display.html#t=<secret>`). The plugin stores only the SHA-256 digest (`v1.sha256:<hex>`), so the database alone gives no working link. A new link or removing the screen makes the old link stop working at once.
+- **The secret stays out of logs.** It is in the URL fragment, which browsers never send to a server or in a `Referer`. The page sends it only in the `X-Bokstaden-Display` header, with `credentials: 'omit'`, so a Koha session in the same browser is never used. The page sets `no-referrer` and a strict Content Security Policy.
+- **Nothing to guess.** Lobby screens off, a missing or malformed secret, and an unknown secret all get the same `404`. With 256 random bits, guessing is not feasible.
+- **Read only.** The route answers `GET` only and changes nothing but the screen's *last seen* time (written at most every ten minutes). There is nothing for CSRF to forge.
+- **A picture, not data.** The answer is built from an allow list (`Bokstaden::Display`), and the OpenAPI response schema forbids any other field: district names, light in quarters, number of boats, dark lamps and lanterns, buildings and the storm. No counts, tasks, resources or viewer data. See [privacy](06-privacy-and-legal.md#lobby-screens).
+- **Same load as one staff member.** The answer comes from the same cache as `/world`, so any number of screens cause at most one recomputation per interval.
+- **Audit.** Adding, changing, re-linking and removing a screen write an audit row, without a staff id.
+
+Anyone who has a screen's link sees that screen's picture. Treat the link like a key to a notice board: if it leaks, make a new link.
 
 ## Content Security Policy
 
@@ -56,7 +72,7 @@ See [SECURITY.md](../../SECURITY.md): private reporting via GitHub Security Advi
 
 - [ ] Threat model updated for new features
 - [ ] CodeQL (JS/TS) and gitleaks clean or triaged
-- [ ] Every route has `x-koha-authorization`
+- [ ] Every route has `x-koha-authorization`, except `GET /display`, which answers `404` without a valid screen secret
 - [ ] No external URLs in the bundle
 - [ ] Retention purge tested
 - [ ] Small-number suppression tested with edge cases (0, k-1, k)

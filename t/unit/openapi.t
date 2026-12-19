@@ -29,11 +29,22 @@ for my $path (sort keys %{$spec}) {
 
 ok(@operations, 'spec has operations');
 
+# The one route without a staff login: lobby screens, which check their own secret.
+my %public = ('get /display' => 1);
+
 for my $op (@operations) {
     my ($path, $method, $def) = @{$op};
-    ok($def->{'x-koha-authorization'}{permissions}, "$method $path declares permissions");
+    if ($public{"$method $path"}) {
+        ok(!exists $def->{'x-koha-authorization'}, "$method $path is public on purpose");
+        is_deeply([sort keys %{$def->{responses}}], [qw(200 404 500)], "$method $path refuses with 404 only");
+    }
+    else {
+        ok($def->{'x-koha-authorization'}{permissions}, "$method $path declares permissions");
+    }
     like($def->{'x-mojo-to'}, qr/\ABokstaden::Controller::\w+#\w+\z/, "$method $path routes to a plugin controller");
     ok($def->{operationId} =~ /\Abokstaden/, "$method $path has a namespaced operationId");
 }
+
+is_deeply([sort keys %{$spec->{'/display'}}], ['get'], '/display can only be read');
 
 done_testing;

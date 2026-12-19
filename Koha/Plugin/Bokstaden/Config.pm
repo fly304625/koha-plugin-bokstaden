@@ -26,6 +26,9 @@ my %SPEC = (
     holds_waiting_days      => [5,   1,  30],
     cache_seconds           => [60,  30, 600],
     thanks_per_day          => [20,  1,  500],
+
+    # Lobby screens (Screens, Display): off until the library switches them on.
+    display_mode => [0, 0, 1],
 );
 
 # key => [ default, allowed... ]; a setting that is one of a fixed list of words.
@@ -40,7 +43,7 @@ my %RENAMED = (default_theme => {cozy => 'city', winter => 'city', neon => 'city
 # never through the generic form.
 my @EDITABLE
     = qw(default_theme k_threshold retention_daily_days retention_personal_days holds_waiting_days cache_seconds
-    thanks_mode thanks_per_day);
+    thanks_mode thanks_per_day display_mode);
 
 =head1 CLASS METHODS
 

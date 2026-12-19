@@ -1,0 +1,103 @@
+/* SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* A lobby screen: the town fills the screen; nothing to click, no pointer. */
+
+html,
+body.bokstaden-display {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0c1020;
+  cursor: none;
+}
+
+.bokstaden-display .bokstaden {
+  max-width: none;
+  height: 100%;
+}
+
+.bokstaden-display .bokstaden-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  border-radius: 0;
+}
+
+.bokstaden-display .bokstaden {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+.bokstaden-display .bokstaden-canvas,
+.bokstaden-display .bokstaden-labels {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Own stacking context: the label renderer sets z-index per label by depth. */
+.bokstaden-display .bokstaden-labels {
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* District names, the same pills as on the staff page, larger for a screen seen from afar. */
+.bokstaden-display .bokstaden-label {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 16, 30, 0.75);
+  color: #fff;
+  font:
+    600 clamp(0.85rem, 1.2vw, 1.3rem) / 1.2 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+.bokstaden-display .bokstaden-label__level {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.bokstaden-display .bokstaden-label__level i {
+  width: 4px;
+  height: 0.7em;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.bokstaden-display .bokstaden-label__level i.on {
+  opacity: 0.95;
+}
+
+.bokstaden-display .bokstaden-labels--hidden {
+  display: none;
+}
+
+.bokstaden-display .bokstaden-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  color: #f3f5fb;
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+  text-align: center;
+}
+
+.bokstaden-display .bokstaden-message[hidden] {
+  display: none;
+}

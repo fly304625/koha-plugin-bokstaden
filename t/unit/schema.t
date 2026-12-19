@@ -54,7 +54,7 @@ is($plugin->rename_preview_tables($dbh, $table),                           0, 's
 
 is_deeply(
     [$plugin->table_names],
-    [qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark player)],
+    [qw(daily town audit thanks stock plot helper task storm season thanks_key thanks_mark screen player)],
     'every table, personal-mode table included'
 );
 

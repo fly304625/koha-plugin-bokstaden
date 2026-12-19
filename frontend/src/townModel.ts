@@ -6,7 +6,9 @@
  * branch aggregates become visible things. No DOM and no WebGL here.
  */
 
-import type { Count } from './world';
+import type { Count, Harbour } from './world';
+
+export type { Harbour } from './world';
 
 /** A district is a square of TILE × TILE map units. */
 export const TILE = 10;
@@ -20,7 +22,7 @@ const PAIR_DEPTH = 2 * TILE + RIVER + PAIR_GAP;
 export const HOLDS_PER_CARRIER = 5;
 export const MAX_CARRIERS = 6;
 export const LAMPS = 5;
-const OVERDUES_PER_DARK_LAMP = 10;
+export const OVERDUES_PER_DARK_LAMP = 10;
 const MAX_VANS = 3;
 
 export interface Placement {
@@ -76,15 +78,6 @@ export function townLayout(count: number): TownLayout {
   }));
   const avenues = Array.from({ length: columns - 1 }, (_, c) => (c + 1) * (TILE + ROAD) - ROAD / 2 - cx);
   return { placements, rivers, width, depth, avenues };
-}
-
-export interface Harbour {
-  /** Number of carriers drawn; each stands for HOLDS_PER_CARRIER holds. */
-  readonly carriers: number;
-  /** How many of them are rusty (holds waiting too long). */
-  readonly rusty: number;
-  /** Mist means "some, but too few to show": suppressed, or fewer than one carrier. */
-  readonly mist: boolean;
 }
 
 /** `rust` is the server's coarse share of waiting holds that are old (0, 0.25 … 1). */
@@ -160,6 +153,15 @@ export function pick<T>(list: readonly T[], random: () => number): T {
   const item = list[Math.floor(random() * list.length) % list.length];
   if (item === undefined) throw new Error('pick() needs a non-empty list');
   return item;
+}
+
+/**
+ * How hard this week's storm blows (0 … 1): harder as the week goes on
+ * (`day` 0 = Monday), calmer as the town fixes what it asks for.
+ */
+export function stormLevel(kind: string | null, progress: number, day: number, weekDays = 7): number {
+  if (!kind) return 0;
+  return (1 - progress) * (0.35 + (0.6 * day) / weekDays);
 }
 
 /** Most thanks lanterns drawn over one district. */

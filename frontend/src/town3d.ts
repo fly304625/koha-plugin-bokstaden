@@ -62,10 +62,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { THEMES, type Theme, type ThemeId } from './themes';
 import {
   darkLampPositions,
-  darkLamps,
   decorSpot,
-  harbour,
-  lanternCount,
   LAMPS,
   pick,
   seeded,
@@ -84,6 +81,8 @@ export interface Town {
   setTheme(theme: ThemeId): void;
   setHour(hour: number): void;
   select(code: string | null): void;
+  /** Centres the camera on a district (or the whole town) without selecting it; a turning camera keeps turning. */
+  focus(code: string | null): void;
   celebrate(code: string): void;
   /** 0 … 1: how hard this week's storm blows over the town. */
   setStorm(level: number): void;
@@ -93,6 +92,8 @@ export interface Town {
 
 export interface TownOptions {
   readonly reducedMotion: boolean;
+  /** The camera turns slowly around the town when nobody is looking around (default true). */
+  readonly autoRotate?: boolean;
   readonly onSelect: (code: string) => void;
   /** Accessible name of a district's label button. */
   readonly describe: (d: District) => string;
@@ -824,6 +825,7 @@ class TownScene implements Town {
   private frameHandle = 0;
   private elapsed = 0;
   private data: World;
+  private readonly autoRotate: boolean;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -849,7 +851,9 @@ class TownScene implements Town {
     this.controls.maxDistance = 140;
     this.controls.minPolarAngle = 0.3;
     this.controls.maxPolarAngle = 1.28;
-    this.controls.autoRotate = !options.reducedMotion;
+    const autoRotate = !options.reducedMotion && (options.autoRotate ?? true);
+    this.autoRotate = autoRotate;
+    this.controls.autoRotate = autoRotate;
     this.controls.autoRotateSpeed = 0.35;
     this.controls.addEventListener('start', () => {
       this.controls.autoRotate = false;
@@ -858,7 +862,7 @@ class TownScene implements Town {
     });
     this.controls.addEventListener('end', () => {
       window.clearTimeout(this.idleTimer);
-      if (options.reducedMotion) return;
+      if (!autoRotate) return;
       this.idleTimer = window.setTimeout(() => {
         if (this.selected === null) this.controls.autoRotate = true;
       }, 9000);
@@ -948,6 +952,13 @@ class TownScene implements Town {
     // Leave room for the district panel on wide screens.
     if (this.canvas.clientWidth > 760) centre.add(right.multiplyScalar(5));
     this.flyTo(centre, 40);
+  }
+
+  focus(code: string | null): void {
+    const view = code === null ? undefined : this.districts.get(code);
+    if (view) this.flyTo(new Vector3(view.placement.x + TILE / 2, 0.5, view.placement.z + TILE / 2), 40);
+    else this.flyTo(this.overviewTarget(), this.overviewDistance());
+    this.controls.autoRotate = this.autoRotate;
   }
 
   celebrate(code: string): void {
@@ -1729,7 +1740,7 @@ class TownScene implements Town {
       view.label.setAttribute('aria-label', this.options.describe(d));
       view.label.setAttribute('aria-pressed', String(this.selected === d.code));
 
-      const h = harbour(d.holdsWaiting, d.rust);
+      const h = d.harbour;
       while (view.boats.length > h.carriers) {
         const boat = view.boats.pop();
         if (boat) this.sailAway(boat, initial);
@@ -1764,7 +1775,7 @@ class TownScene implements Town {
 
       this.syncDecor(view, d);
 
-      view.dark = darkLampPositions(darkLamps(d.overdues));
+      view.dark = darkLampPositions(d.darkLamps);
       const walkers = walkerCount(d.light);
       view.walkers.forEach((p, k) => {
         p.visible = k < walkers;
@@ -1798,7 +1809,7 @@ class TownScene implements Town {
         view.decor.add(piece);
       }
     }
-    const lanterns = lanternCount(d.thanks);
+    const lanterns = d.lanterns;
     if (view.lanterns.children.length !== lanterns) {
       disposeChildren(view.lanterns);
       for (let k = 0; k < lanterns; k++) {

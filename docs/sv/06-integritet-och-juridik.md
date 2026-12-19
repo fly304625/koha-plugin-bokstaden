@@ -36,6 +36,12 @@ Stadsspelet (resurser, byggnader, uppdrag, stormar, tack) sparar bara filialkode
 
 **Valfritt: ett tack per inloggning, kontrollerat på servern.** Ett bibliotek kan slå på detta i inställningarna. Servern sparar då ett *märke* för varje tack: en nyckelad hash (HMAC-SHA-256) av Koha-sessionens id och den tackade filialen, med en slumpnyckel som bara finns en dag. Varken sessionens id, den anställda eller den avsändande filialen sparas. När dagen byts raderas nyckeln och alla märken från föregående dag, så äldre tack kan inte kopplas till någon. **Begränsning:** under samma dag kan den som har åtkomst till databasen och Kohas sessionstabell räkna om märkena och se vilka filialer en viss session tackade den dagen. Inställningssidan säger det bredvid valet. Att gå tillbaka till standardläget raderar alla märken direkt.
 
+### Entréskärmar
+
+En entréskärm (avstängd som standard) visar staden där besökare kan se den, så den visar mindre än personalsidan: inga siffror alls. Pluginen skickar till en skärm bara det som ritas: stadsdelarnas namn (filialernas namn i Koha), hur upplyst varje stadsdel är (i fjärdedelar), antal båtar (en per 5 väntande reservationer, högst 6) och hur många av dem som är rostiga, släckta gatlyktor (en per 10 försenade lån, högst 5), lyktor för tack (högst 12), byggnaderna och veckans storm. De kommer från samma undertryckta aggregat per filial som personalens stad: ett antal under *k* syns som dimma eller inte alls. Inga titlar, låntagare eller anställda, inga antal, uppdrag eller resurser.
+
+För varje skärm lagrar pluginen dess namn, inställningar, sammandraget av hemligheten, dagen den lades till och när den senast hämtade staden. Inget om de människor som tittar på skärmen. Skärmens sida skickar inga kakor; som alla sidor i personalgränssnittet levereras den av bibliotekets egen Koha-server.
+
 ### Personligt läge (frivilligt, planerat)
 
 Personligt läge finns ännu inte i pluginen; det är planerat till fas 2. Det här avsnittet är den design det måste följa. När läget är aktiverat räknar pluginen åtgärder per anställd. Det är personuppgifter och — i en anställning — kan det vara **övervakning av anställda**. Inbyggda skydd:

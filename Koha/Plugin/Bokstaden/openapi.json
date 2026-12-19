@@ -679,6 +679,228 @@
       }
     }
   },
+  "/display": {
+    "get": {
+      "x-mojo-to": "Bokstaden::Controller::Display#get",
+      "operationId": "bokstadenGetDisplay",
+      "tags": [
+        "bokstaden"
+      ],
+      "summary": "The town as a lobby screen shows it: a picture, no counts. No staff login; the screen's secret is required.",
+      "description": "Public by design: this route declares no Koha permission, so Koha lets it through without a login, and the plugin checks the screen's secret itself. Answers 404 when display mode is off or the secret is missing or unknown.",
+      "produces": [
+        "application/json"
+      ],
+      "parameters": [
+        {
+          "name": "X-Bokstaden-Display",
+          "in": "header",
+          "type": "string",
+          "required": false,
+          "description": "The screen's secret from its link"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The town as drawn",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema_version",
+              "generated_at",
+              "refresh_seconds",
+              "screen",
+              "day",
+              "storm",
+              "districts"
+            ],
+            "properties": {
+              "schema_version": {
+                "type": "integer"
+              },
+              "generated_at": {
+                "type": "string"
+              },
+              "refresh_seconds": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch",
+                  "theme",
+                  "rotate",
+                  "names"
+                ],
+                "properties": {
+                  "branch": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "city",
+                      "dunes",
+                      "deep",
+                      "sky"
+                    ]
+                  },
+                  "rotate": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  },
+                  "names": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  }
+                }
+              },
+              "day": {
+                "type": "integer"
+              },
+              "storm": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "progress"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "progress": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "districts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "name",
+                    "light",
+                    "boats",
+                    "rusty",
+                    "mist",
+                    "dark_lamps",
+                    "lanterns",
+                    "decor"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "light": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "boats": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "rusty": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "mist": {
+                      "type": "integer",
+                      "enum": [
+                        0,
+                        1
+                      ]
+                    },
+                    "dark_lamps": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5
+                    },
+                    "lanterns": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "decor": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "slot",
+                          "item"
+                        ],
+                        "properties": {
+                          "slot": {
+                            "type": "integer"
+                          },
+                          "item": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Display mode is off, or no screen has this secret",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        }
+      }
+    }
+  },
   "/build": {
     "post": {
       "x-mojo-to": "Bokstaden::Controller::Game#build",

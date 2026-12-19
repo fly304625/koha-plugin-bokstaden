@@ -11,6 +11,7 @@ import {
   harbour,
   pick,
   seeded,
+  stormLevel,
   sunAt,
   TILE,
   townLayout,
@@ -152,5 +153,18 @@ describe('decorations and lanterns', () => {
     expect(lanternCount(3)).toBe(3);
     expect(lanternCount(40)).toBe(MAX_LANTERNS);
     expect(lanternCount(-2)).toBe(0);
+  });
+});
+
+describe('stormLevel', () => {
+  it('is calm without a storm', () => {
+    expect(stormLevel(null, 0, 3)).toBe(0);
+  });
+
+  it('blows harder as the week goes on and calms as the town fixes things', () => {
+    expect(stormLevel('lamps', 0, 0)).toBeCloseTo(0.35);
+    expect(stormLevel('lamps', 0, 6)).toBeGreaterThan(stormLevel('lamps', 0, 1));
+    expect(stormLevel('lamps', 1, 6)).toBe(0);
+    expect(stormLevel('lamps', 0, 3, 5)).toBeCloseTo(0.35 + 0.36);
   });
 });

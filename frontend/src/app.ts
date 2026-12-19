@@ -31,7 +31,7 @@ import {
 } from './model';
 import { THEME_IDS, THEMES, type ThemeId } from './themes';
 import type { PickHit, Town } from './town3d';
-import { darkLampPositions, darkLamps, HOLDS_PER_CARRIER } from './townModel';
+import { darkLampPositions, darkLamps, HOLDS_PER_CARRIER, stormLevel as stormLevelOf } from './townModel';
 import type { Count } from './world';
 
 const RES_ICON: Readonly<Record<Res, string>> = { light: '✦', bricks: '▰', cargo: '⬢', sparks: '✧' };
@@ -170,9 +170,7 @@ export async function startApp(options: AppOptions): Promise<void> {
   }
 
   function stormLevel(): number {
-    if (!state?.storm.kind) return 0;
-    const days = demo?.weekDays ?? 7;
-    return (1 - state.storm.progress) * (0.35 + (0.6 * state.day) / days);
+    return state ? stormLevelOf(state.storm.kind, state.storm.progress, state.day, demo?.weekDays) : 0;
   }
 
   /** Runs a change, then reloads; a refusal is explained. */

@@ -81,7 +81,7 @@ describe('toWorld', () => {
       { slot: 2, item: 'plot' },
       { slot: 5, item: 'site' },
     ]);
-    expect(world.districts[1]).toMatchObject({ code: 'MPL', overdues: { value: 12 }, decor: [] });
+    expect(world.districts[1]).toMatchObject({ code: 'MPL', darkLamps: 2, decor: [] });
   });
 });
 

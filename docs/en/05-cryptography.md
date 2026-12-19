@@ -10,6 +10,7 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 |---|---|---|---|
 | Transport (browser ↔ Koha) | TLS 1.3, terminated by the library's Apache/nginx | Hybrid PQ key exchange (`X25519MLKEM768`) is the default in OpenSSL 3.5+ and in current browsers | Documented server recommendation; the plugin cannot and should not do TLS itself |
 | Pseudonyms: the optional once-per-session thanks check today, personal mode later | HMAC-SHA-256, 256-bit secret key | Symmetric/hash: Grover's algorithm at most halves the security level → still ≥ 128-bit. **Quantum-safe as is** | Versioned format `v1.hmac-sha256:<hex>` so the algorithm can be swapped |
+| Lobby screen links | 256-bit random secret; the plugin stores its SHA-256 digest | Hash of a 256-bit random value: still ≥ 128-bit against Grover. **Quantum-safe as is** | Versioned format `v1.sha256:<hex>` |
 | Data at rest | Koha's database (library's responsibility) | — | No extra plugin-level encryption: it would add key-management risk without real benefit, because the plugin stores no secrets about patrons |
 | Release signatures | **ML-DSA-65 (FIPS 204)** detached signature, since 0.0.6 | ML-DSA is post-quantum | A Sigstore/cosign (ECDSA) signature next to it, since 0.0.7 |
 | Federation between libraries (phase 3) | Hybrid signatures Ed25519 + ML-DSA-65 over aggregated, non-personal data; TLS with hybrid ML-KEM | Post-quantum | ADR-0002; implemented only when federation exists |
@@ -22,7 +23,7 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 
 ## Crypto-agility rules
 
-1. Every stored cryptographic value carries a version prefix (`v1.hmac-sha256:`).
+1. Every stored cryptographic value carries a version prefix (`v1.hmac-sha256:`, `v1.sha256:`).
 2. Algorithms are selected in one module (`Bokstaden::Crypto`), never inline.
 3. Keys are 256-bit from the OS CSPRNG (`/dev/urandom`), never derived from passwords or constants.
 4. Key location: the thanks check uses a random key per day, kept in a plugin table and deleted when the day changes. For personal mode (planned): preferably a file referenced from `koha-conf.xml` (outside the database); fallback: plugin data, with a visible warning on the configuration page.
