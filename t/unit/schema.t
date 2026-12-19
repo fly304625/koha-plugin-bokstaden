@@ -135,7 +135,11 @@ subtest '0.0.7 takes over an install under the earlier class name' => sub {
             ('Koha::Plugin::Com::Example::Bokstaden', 'k_threshold', '7'),
             ('Koha::Plugin::Com::Example::Bokstaden', '__ENABLED__', '1'),
             ('Koha::Plugin::Com::Example::Bokstaden', '__INSTALLED_VERSION__', '0.0.6'),
-            ('Koha::Plugin::Com::Other::Unrelated', 'x', '1')},
+            ('Koha::Plugin::Com::Other::Unrelated', 'x', '1'),
+            ('Koha::Plugin::Com::Foreign::Bokstaden', '__ENABLED__', '1'),
+            ('Koha::Plugin::Com::Foreign::Bokstaden', '__INSTALLED_VERSION__', '2.1.0'),
+            ('Koha::Plugin::Com::Foreign::Bokstaden', 'colour', 'red')},
+        'CREATE TABLE koha_plugin_com_foreign_bokstaden_daily (x INT)',
         'CREATE TABLE koha_plugin_com_example_bokstaden_daily (day TEXT, value INT)',
         q{INSERT INTO koha_plugin_com_example_bokstaden_daily VALUES ('2026-12-16', 9)},
         'CREATE TABLE koha_plugin_com_example_bokstaden_stock (branchcode TEXT)',
@@ -163,6 +167,14 @@ subtest '0.0.7 takes over an install under the earlier class name' => sub {
         '0',
         'the earlier install is disabled'
     );
+    is(
+        $db->selectrow_array(
+            q{SELECT plugin_value FROM plugin_data WHERE plugin_class = 'Koha::Plugin::Com::Foreign::Bokstaden' AND plugin_key = '__ENABLED__'}
+        ),
+        '1',
+        'another plugin with the same last name stays enabled'
+    );
+    ok(scalar(grep { $_ eq 'koha_plugin_com_foreign_bokstaden_daily' } @{tables($db)}), 'and keeps its tables');
     is($plugin->adopt_earlier_install($db, $t), 0, 'second run renames nothing');
 
     my $fresh = DBI->connect('dbi:SQLite::memory:', q{}, q{}, {RaiseError => 1, AutoCommit => 1, PrintError => 0});

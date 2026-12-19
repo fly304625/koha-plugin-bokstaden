@@ -443,8 +443,10 @@ sub install {
 =head2 adopt_earlier_install( $dbh, \&qualify )
 
 Versions up to 0.0.6 were published under a class name of the form
-C<Koha::Plugin::Com::E<lt>nameE<gt>::Bokstaden>. When such an install is
-found in C<plugin_data>, its tables are renamed to this class's names with
+C<Koha::Plugin::Com::E<lt>nameE<gt>::Bokstaden>. Such an install is taken
+over only when it is Bokstaden's own: its installed version is one of
+0.0.1 to 0.0.6 and it has Bokstaden's C<daily> table, so another plugin that
+happens to have the same last name is left alone. Its tables are renamed to this class's names with
 their data, its settings are copied (Koha's own C<__...__> keys excepted),
 and it is disabled, so that the two never serve the same routes. The old
 plugin can then be uninstalled: its tables are already gone, so nothing is
@@ -468,6 +470,7 @@ sub adopt_earlier_install {
     my $renamed = 0;
     for my $class (@{$classes}) {
         my $prefix = lc join q{_}, split /::/xms, $class;
+        next if !_is_earlier_bokstaden($dbh, $class, $prefix);
         for my $name (@TABLES, @LEGACY, $PERSONAL, map {"bokstaden_$_"} @PREVIEW_TABLES) {
             my ($old, $new) = ("${prefix}_$name", $table->($name));
             next if !_table_exists($dbh, $old) || _table_exists($dbh, $new);
@@ -489,6 +492,19 @@ sub adopt_earlier_install {
             undef, $class);
     }
     return $renamed;
+}
+
+# An install of Bokstaden 0.0.1 to 0.0.6: its version, and its daily table
+# under the 0.0.1 preview name or the later one.
+sub _is_earlier_bokstaden {
+    my ($dbh, $class, $prefix) = @_;
+
+    my ($version)
+        = $dbh->selectrow_array(
+        q{SELECT plugin_value FROM plugin_data WHERE plugin_class = ? AND plugin_key = '__INSTALLED_VERSION__'},
+        undef, $class);
+    return 0 if ($version // q{}) !~ /\A0[.]0[.][1-6]\z/xms;
+    return (_table_exists($dbh, "${prefix}_daily") || _table_exists($dbh, "${prefix}_bokstaden_daily")) ? 1 : 0;
 }
 
 =head2 upgrade
