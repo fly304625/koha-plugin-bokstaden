@@ -46,7 +46,7 @@ CI checks the bundle for external URLs.
 
 - Reproducible `.kpz` build (fixed timestamps, sorted entries) and a SHA-256 checksum on every release.
 - ML-DSA-65 (post-quantum) signature, since 0.0.6. See [05-cryptography](05-cryptography.md).
-- Planned: a Sigstore signature (classical), a CycloneDX SBOM and a build provenance attestation on every release. The release workflow makes them, but releases up to 0.0.6 do not have them.
+- Sigstore signature (classical, keyless), CycloneDX SBOM and build provenance attestation, made by the release workflow, since 0.0.7.
 
 ## Vulnerability handling
 

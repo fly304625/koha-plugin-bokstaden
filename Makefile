@@ -27,6 +27,7 @@ test-frontend:
 
 docs:
 	./scripts/check-docs-parity.sh
+	./scripts/check-version.sh
 
 build:
 	cd frontend && npm run build

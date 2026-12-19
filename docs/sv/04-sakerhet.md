@@ -46,7 +46,7 @@ CI kontrollerar att paketet inte innehåller externa adresser.
 
 - Reproducerbart `.kpz`-bygge (fasta tidsstämplar, sorterade poster) och en SHA-256-kontrollsumma i varje release.
 - ML-DSA-65-signatur (kvantsäker), sedan 0.0.6. Se [05-kryptografi](05-kryptografi.md).
-- Planerat: en Sigstore-signatur (klassisk), en CycloneDX-SBOM och ett intyg om byggets ursprung i varje release. Releaseflödet skapar dem, men releaserna till och med 0.0.6 har dem inte.
+- Sigstore-signatur (klassisk, nyckellös), CycloneDX-SBOM och intyg om byggets ursprung, som releaseflödet skapar, sedan 0.0.7.
 
 ## Hantering av sårbarheter
 

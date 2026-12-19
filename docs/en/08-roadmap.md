@@ -5,9 +5,9 @@ Estimates assume one developer working part time; they are planning aids, not pr
 ## Phase 0 — Foundation (done)
 
 - ✅ Repository, licence, REUSE, governance, docs EN/SV/UK, ADRs
-- ✅ CI: lint, unit tests, KTD matrix, REUSE, docs parity check, gitleaks, CodeQL
+- ✅ CI: lint, unit tests, KTD matrix, REUSE, docs parity check, version check, gitleaks, CodeQL
 - ✅ The plugin installs, upgrades and uninstalls cleanly
-- SBOM and Sigstore signature on every release (the release workflow makes them; releases up to 0.0.6 do not have them yet)
+- ✅ SBOM, Sigstore signature and build provenance attestation on every release (since 0.0.7)
 
 **Exit:** a `.kpz` built in CI installs on KTD for all supported Koha versions. Local check: `scripts/ktd-smoke.sh` (`KOHA_VERSION=25.11 scripts/ktd-smoke.sh` for a stable version).
 

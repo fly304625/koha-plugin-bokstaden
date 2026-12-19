@@ -5,9 +5,9 @@ Uppskattningarna förutsätter en utvecklare på deltid; de är planeringsstöd,
 ## Fas 0 — Grund (klar)
 
 - ✅ Förråd, licens, REUSE, styrning, dokumentation på engelska, svenska och ukrainska, ADR:er
-- ✅ CI: lint, enhetstester, KTD-matris, REUSE, kontroll av dokumentationsparitet, gitleaks, CodeQL
+- ✅ CI: lint, enhetstester, KTD-matris, REUSE, kontroll av dokumentationsparitet, versionskontroll, gitleaks, CodeQL
 - ✅ Pluginen installeras, uppgraderas och avinstalleras rent
-- SBOM och Sigstore-signatur i varje release (releaseflödet skapar dem; releaserna till och med 0.0.6 har dem ännu inte)
+- ✅ SBOM, Sigstore-signatur och intyg om byggets ursprung i varje release (sedan 0.0.7)
 
 **Klart när:** en `.kpz` som byggts i CI kan installeras i KTD för alla Koha-versioner som stöds. Lokal kontroll: `scripts/ktd-smoke.sh` (`KOHA_VERSION=25.11 scripts/ktd-smoke.sh` för en stabil version).
 

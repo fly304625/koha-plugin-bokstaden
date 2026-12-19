@@ -64,6 +64,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: ./scripts/check-docs-parity.sh
+      - run: ./scripts/check-version.sh
       - name: Private word list
         env:
           BOKSTADEN_FORBIDDEN: ${{ secrets.BOKSTADEN_FORBIDDEN }}

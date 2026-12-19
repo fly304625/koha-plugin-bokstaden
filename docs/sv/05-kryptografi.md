@@ -11,7 +11,7 @@ Ja, vi designar för postkvantkryptografi (PQC) redan nu. Hotet från kvantdator
 | Transport (webbläsare ↔ Koha) | TLS 1.3, som bibliotekets Apache/nginx avslutar | Hybrid kvantsäkert nyckelutbyte (`X25519MLKEM768`) är standard i OpenSSL 3.5+ och i aktuella webbläsare | Dokumenterad serverrekommendation; pluginen kan och ska inte sköta TLS själv |
 | Pseudonymer: i dag den valfria kontrollen av ett tack per session, senare personligt läge | HMAC-SHA-256, 256-bitars hemlig nyckel | Symmetriskt/hash: Grovers algoritm halverar högst säkerhetsnivån → fortfarande ≥ 128 bitar. **Kvantsäkert som det är** | Versionerat format `v1.hmac-sha256:<hex>` så att algoritmen kan bytas |
 | Lagrad data | Kohas databas (bibliotekets ansvar) | — | Ingen extra kryptering på pluginnivå: den skulle ge risker i nyckelhanteringen utan verklig nytta, eftersom pluginen inte lagrar några hemligheter om låntagare |
-| Signering av releaser | **Fristående ML-DSA-65-signatur (FIPS 204)**, sedan 0.0.6 | ML-DSA är kvantsäker | Lägga till en Sigstore/cosign-signatur (ECDSA) bredvid (planerat) |
+| Signering av releaser | **Fristående ML-DSA-65-signatur (FIPS 204)**, sedan 0.0.6 | ML-DSA är kvantsäker | En Sigstore/cosign-signatur (ECDSA) bredvid, sedan 0.0.7 |
 | Federation mellan bibliotek (fas 3) | Hybridsignaturer Ed25519 + ML-DSA-65 över aggregerade, icke-personliga data; TLS med hybrid ML-KEM | Kvantsäker | ADR-0002; genomförs först när federation finns |
 
 ## Varför inte "kryptera allt med PQC"
@@ -42,8 +42,10 @@ Varje release innehåller:
 - `bokstaden-vX.Y.Z.kpz.sha256` — SHA-256-kontrollsumma
 - `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65-signatur (sedan 0.0.6)
 - `bokstaden-release-mldsa65.pub.pem` — den publika nyckeln, även i förrådet under [`docs/keys/`](../keys/)
+- `bokstaden-vX.Y.Z.kpz.sigstore.json` — Sigstore-paket (sedan 0.0.7)
+- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX-SBOM (sedan 0.0.7)
 
-Ett Sigstore-paket (`.sigstore.json`) och en SBOM (`.cdx.json`) är planerade; releaserna till och med 0.0.6 har dem inte.
+Sedan 0.0.7 har `.kpz`-filen också ett intyg om byggets ursprung på GitHub.
 
 ```sh
 # Kontrollsumma

@@ -11,7 +11,7 @@ Yes, we design for post-quantum (PQ) cryptography now. The quantum threat, thoug
 | Transport (browser ↔ Koha) | TLS 1.3, terminated by the library's Apache/nginx | Hybrid PQ key exchange (`X25519MLKEM768`) is the default in OpenSSL 3.5+ and in current browsers | Documented server recommendation; the plugin cannot and should not do TLS itself |
 | Pseudonyms: the optional once-per-session thanks check today, personal mode later | HMAC-SHA-256, 256-bit secret key | Symmetric/hash: Grover's algorithm at most halves the security level → still ≥ 128-bit. **Quantum-safe as is** | Versioned format `v1.hmac-sha256:<hex>` so the algorithm can be swapped |
 | Data at rest | Koha's database (library's responsibility) | — | No extra plugin-level encryption: it would add key-management risk without real benefit, because the plugin stores no secrets about patrons |
-| Release signatures | **ML-DSA-65 (FIPS 204)** detached signature, since 0.0.6 | ML-DSA is post-quantum | Add a Sigstore/cosign (ECDSA) signature next to it (planned) |
+| Release signatures | **ML-DSA-65 (FIPS 204)** detached signature, since 0.0.6 | ML-DSA is post-quantum | A Sigstore/cosign (ECDSA) signature next to it, since 0.0.7 |
 | Federation between libraries (phase 3) | Hybrid signatures Ed25519 + ML-DSA-65 over aggregated, non-personal data; TLS with hybrid ML-KEM | Post-quantum | ADR-0002; implemented only when federation exists |
 
 ## Why not "encrypt everything with PQ"
@@ -42,8 +42,10 @@ Each release contains:
 - `bokstaden-vX.Y.Z.kpz.sha256` — SHA-256 checksum
 - `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65 signature (since 0.0.6)
 - `bokstaden-release-mldsa65.pub.pem` — the public key, also in the repository under [`docs/keys/`](../keys/)
+- `bokstaden-vX.Y.Z.kpz.sigstore.json` — Sigstore bundle (since 0.0.7)
+- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX SBOM (since 0.0.7)
 
-A Sigstore bundle (`.sigstore.json`) and an SBOM (`.cdx.json`) are planned; releases up to 0.0.6 do not have them.
+Since 0.0.7 the `.kpz` also has a build provenance attestation on GitHub.
 
 ```sh
 # Checksum
