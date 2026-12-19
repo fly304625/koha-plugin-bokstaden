@@ -40,4 +40,5 @@ tidy:
 	cd frontend && npm run format
 
 clean:
-	rm -rf dist frontend/coverage Koha/Plugin/Bokstaden/assets Koha/Plugin/Bokstaden/staticapi.json
+	rm -rf dist frontend/coverage Koha/Plugin/Bokstaden/assets Koha/Plugin/Bokstaden/staticapi.json Koha/Plugin/Bokstaden/bundle.json \
+		Koha/Plugin/Bokstaden/THIRD-PARTY-NOTICES.txt

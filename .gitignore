@@ -8,6 +8,7 @@ dist/
 Koha/Plugin/Bokstaden/assets/
 Koha/Plugin/Bokstaden/staticapi.json
 Koha/Plugin/Bokstaden/bundle.json
+Koha/Plugin/Bokstaden/THIRD-PARTY-NOTICES.txt
 # Perl tooling
 *.tdy
 *.bak
