@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- The `.kpz` carries the licence (`LICENSE`) and the notices of the third-party code in the bundle (`THIRD-PARTY-NOTICES.txt`, generated from the lockfile) in the plugin directory.
+- Tests of the REST routes inside Koha (`t/db_dependent/routes.t`): login and permissions, the CSRF check on every change, and the same `404` for every refused lobby screen request.
+- CI also tests the oldest Koha the plugin supports, and checks the Developer Certificate of Origin (`Signed-off-by`) on new commits.
+- The release SBOM also lists Koha and the Perl modules it provides (`cpanfile`).
+- Privacy chapter and templates: what a library should do before the first lobby screen, and an information note for staff (template G).
+
+### Changed
+- Releases no longer attach the public ML-DSA key: take it from `docs/keys/` at the tag and check its SHA-256.
+- Every GitHub Action is pinned to a commit and the gitleaks image to a digest; workflow permissions are set per job; the SBOM tool comes from the lockfile.
+- Installing takes over an earlier install only when it is Bokstaden 0.0.1 to 0.0.6 with its own tables, so another plugin with the same last name is left alone.
+- The security and privacy chapters say that a lobby screen can move the game to today and that lanterns stand for the number of thanks.
+
 ## [0.0.8] - 2026-12-19
 
 ### Added

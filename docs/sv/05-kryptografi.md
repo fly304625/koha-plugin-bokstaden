@@ -42,9 +42,10 @@ Varje release innehåller:
 - `bokstaden-vX.Y.Z.kpz`
 - `bokstaden-vX.Y.Z.kpz.sha256` — SHA-256-kontrollsumma
 - `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65-signatur (sedan 0.0.6)
-- `bokstaden-release-mldsa65.pub.pem` — den publika nyckeln, även i förrådet under [`docs/keys/`](../keys/)
 - `bokstaden-vX.Y.Z.kpz.sigstore.json` — Sigstore-paket (sedan 0.0.7)
-- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX-SBOM (sedan 0.0.7)
+- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX-SBOM (sedan 0.0.7); den listar också Koha och de Perl-moduler som Koha tillhandahåller
+
+Den publika ML-DSA-nyckeln hämtas inte från releasesidan: den som kan ändra en releases filer kan byta nyckeln tillsammans med signaturen. Hämta den från förrådet vid releasens tagg ([`docs/keys/`](../keys/)) och kontrollera att dess SHA-256 är `00680e0d6387e4b21ff34fe154b633a33c86ddfb99d623481ab12d5592d02300`. Releaserna 0.0.6 till 0.0.8 har också en kopia av nyckeln; senare releaser har det inte.
 
 Sedan 0.0.7 har `.kpz`-filen också ett intyg om byggets ursprung på GitHub.
 
@@ -52,7 +53,8 @@ Sedan 0.0.7 har `.kpz`-filen också ett intyg om byggets ursprung på GitHub.
 # Kontrollsumma
 sha256sum -c bokstaden-vX.Y.Z.kpz.sha256
 
-# Kvantsäker (kräver OpenSSL >= 3.5)
+# Kvantsäker (kräver OpenSSL >= 3.5): nyckeln från förrådet, sedan signaturen
+sha256sum bokstaden-release-mldsa65.pub.pem
 openssl pkeyutl -verify -rawin -pubin -inkey bokstaden-release-mldsa65.pub.pem \
   -in bokstaden-vX.Y.Z.kpz -sigfile bokstaden-vX.Y.Z.kpz.mldsa65.sig
 ```

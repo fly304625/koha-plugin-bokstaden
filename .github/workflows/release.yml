@@ -4,30 +4,34 @@
 # Builds the .kpz reproducibly from a tag, signs it with Sigstore (keyless),
 # attaches build provenance and a CycloneDX SBOM. The post-quantum ML-DSA-65
 # signature is added afterwards from the offline signing machine
-# (scripts/sign-mldsa.sh), see docs/en/05-cryptography.md.
+# (scripts/sign-mldsa.sh), see docs/en/05-cryptography.md. The public key is
+# not attached: verifiers take it from docs/keys/ at the tag, so changing a
+# release's files alone cannot swap key and signature together.
+# Every action is pinned to a commit; every tool comes from the lockfile.
 name: Release
 
 on:
   push:
     tags: ['v*.*.*']
 
-permissions:
-  contents: write
-  id-token: write
-  attestations: write
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Tag matches plugin version
         run: |
           v=$(perl -ne "print \$1 if /^our \\\$VERSION\\s*=\\s*'([^']+)'/" Koha/Plugin/Bokstaden.pm)
           test "v$v" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} != plugin version $v"; exit 1; }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -39,13 +43,14 @@ jobs:
       - name: SBOM (CycloneDX)
         run: |
           cd frontend
-          npx --yes @cyclonedx/cyclonedx-npm@4 --omit dev --output-file "../dist/bokstaden-${GITHUB_REF_NAME}.cdx.json"
-      - uses: sigstore/cosign-installer@v3
+          npx --no-install cyclonedx-npm --omit dev --output-file "../dist/bokstaden-${GITHUB_REF_NAME}.cdx.json"
+          cd .. && node scripts/sbom-add-perl.mjs "dist/bokstaden-${GITHUB_REF_NAME}.cdx.json"
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
       - name: Sign with Sigstore (keyless)
         run: |
           cd dist
           cosign sign-blob --yes --bundle "bokstaden-${GITHUB_REF_NAME}.kpz.sigstore.json" "bokstaden-${GITHUB_REF_NAME}.kpz"
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: dist/*.kpz
       - name: Draft GitHub release (or add assets to an existing one)
@@ -54,11 +59,6 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           kpz="dist/bokstaden-${tag}.kpz"
-          shopt -s nullglob
-          pubkeys=(docs/keys/*.pub.pem)
-          if [ ${#pubkeys[@]} -eq 0 ]; then
-            echo "::warning::No ML-DSA-65 public key in docs/keys/; the release gets no .pub.pem"
-          fi
           if gh release view "${tag}" >/dev/null 2>&1; then
             # A release made by hand already exists: attach the signatures only if
             # it carries the very same reproducible .kpz that was signed here.
@@ -66,9 +66,9 @@ jobs:
             want=$(cut -d' ' -f1 "released/bokstaden-${tag}.kpz.sha256")
             have=$(sha256sum "${kpz}" | cut -d' ' -f1)
             test "${want}" = "${have}" || { echo "Released .kpz ${want} != CI build ${have}"; exit 1; }
-            gh release upload "${tag}" --clobber dist/*.sigstore.json dist/*.cdx.json "${pubkeys[@]}"
+            gh release upload "${tag}" --clobber dist/*.sigstore.json dist/*.cdx.json
           else
             gh release create "${tag}" --draft --title "Bokstaden ${tag}" \
               --notes "Draft. Add the ML-DSA-65 signature (scripts/sign-mldsa.sh) before publishing." \
-              "${kpz}" "${kpz}.sha256" dist/*.sigstore.json dist/*.cdx.json "${pubkeys[@]}"
+              "${kpz}" "${kpz}.sha256" dist/*.sigstore.json dist/*.cdx.json
           fi

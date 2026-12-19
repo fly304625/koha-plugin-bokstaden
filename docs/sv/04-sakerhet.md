@@ -13,7 +13,7 @@ Mål: **OWASP ASVS 5.0 nivå 2** för pluginens egen kod, samt Kohas kodriktlinj
 | **I**nformationsläckage | Anrop till tredje part läcker IP-adresser | Inga CDN:er eller externa typsnitt; CSP-förberett paket; CI fallerar vid absoluta externa adresser i paketet |
 | **D**enial of service (överbelastning) | Dyr aggregering vid varje anrop | 60 s cache, gemensam för personalsidor och entréskärmar; begränsade datumintervall; indexerade kolumner; en omberäkning per minut. `GET /display` beräknar inget förrän hemligheten är känd |
 | **E**levation of privilege (rättighetseskalering) | SQL-injektion via uppdragspaket | Uppdragspaket innehåller ingen SQL; mätvärden är kod med platshållare; JSON-schemavalidering av paket |
-| Leveranskedja | Komprometterat npm-/CPAN-beroende | Låsfil, `npm ci --ignore-scripts`, gitleaks och CodeQL i CI, ML-DSA-65-signatur på releaser. Planerat: GitHub Actions fastlåsta på SHA, Renovate (konfigurerat, ännu inte aktivt), OSV-Scanner, SBOM |
+| Leveranskedja | Komprometterat npm-/CPAN-beroende | Låsfil, `npm ci --ignore-scripts`, gitleaks och CodeQL i CI, ML-DSA-65-signatur på releaser, CycloneDX-SBOM, GitHub Actions fastlåsta på commit-SHA. Planerat: Renovate (konfigurerat, ännu inte aktivt), OSV-Scanner |
 
 ## Säkra standardvärden
 

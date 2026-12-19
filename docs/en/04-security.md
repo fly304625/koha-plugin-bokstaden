@@ -13,7 +13,7 @@ Target: **OWASP ASVS 5.0 Level 2** for the plugin's own code, plus Koha's coding
 | **I**nformation disclosure | Third-party requests leak IP addresses | No CDNs or external fonts; CSP-ready bundle; CI test fails on any absolute external URL in the bundle |
 | **D**enial of service | Expensive aggregation on every request | 60 s cache, shared by staff pages and lobby screens; bounded date ranges; indexed columns; one recomputation per minute. `GET /display` builds nothing until the secret is known |
 | **E**levation of privilege | SQL injection via quest packs | Quest packs contain no SQL; metrics are code with placeholders only; JSON schema validation of packs |
-| Supply chain | Compromised npm/CPAN dependency | Lockfile, `npm ci --ignore-scripts`, gitleaks and CodeQL in CI, ML-DSA-65 release signature. Planned: GitHub Actions pinned by SHA, Renovate (configured, not yet active), OSV-Scanner, SBOM |
+| Supply chain | Compromised npm/CPAN dependency | Lockfile, `npm ci --ignore-scripts`, gitleaks and CodeQL in CI, ML-DSA-65 release signature, CycloneDX SBOM, GitHub Actions pinned by commit SHA. Planned: Renovate (configured, not yet active), OSV-Scanner |
 
 ## Secure defaults
 

@@ -42,9 +42,10 @@ Each release contains:
 - `bokstaden-vX.Y.Z.kpz`
 - `bokstaden-vX.Y.Z.kpz.sha256` — SHA-256 checksum
 - `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — ML-DSA-65 signature (since 0.0.6)
-- `bokstaden-release-mldsa65.pub.pem` — the public key, also in the repository under [`docs/keys/`](../keys/)
 - `bokstaden-vX.Y.Z.kpz.sigstore.json` — Sigstore bundle (since 0.0.7)
-- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX SBOM (since 0.0.7)
+- `bokstaden-vX.Y.Z.cdx.json` — CycloneDX SBOM (since 0.0.7); it also lists Koha and the Perl modules that Koha provides
+
+The public ML-DSA key is not taken from the release page: whoever could change a release's files could swap the key together with the signature. Take it from the repository at the release's tag ([`docs/keys/`](../keys/)) and check that its SHA-256 is `00680e0d6387e4b21ff34fe154b633a33c86ddfb99d623481ab12d5592d02300`. Releases 0.0.6 to 0.0.8 also carry a copy of the key; later releases do not.
 
 Since 0.0.7 the `.kpz` also has a build provenance attestation on GitHub.
 
@@ -52,7 +53,8 @@ Since 0.0.7 the `.kpz` also has a build provenance attestation on GitHub.
 # Checksum
 sha256sum -c bokstaden-vX.Y.Z.kpz.sha256
 
-# Post-quantum (needs OpenSSL >= 3.5)
+# Post-quantum (needs OpenSSL >= 3.5): the key from the repository, then the signature
+sha256sum bokstaden-release-mldsa65.pub.pem
 openssl pkeyutl -verify -rawin -pubin -inkey bokstaden-release-mldsa65.pub.pem \
   -in bokstaden-vX.Y.Z.kpz -sigfile bokstaden-vX.Y.Z.kpz.mldsa65.sig
 ```

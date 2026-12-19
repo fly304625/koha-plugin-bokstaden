@@ -42,9 +42,10 @@
 - `bokstaden-vX.Y.Z.kpz`
 - `bokstaden-vX.Y.Z.kpz.sha256` — контрольна сума SHA-256
 - `bokstaden-vX.Y.Z.kpz.mldsa65.sig` — підпис ML-DSA-65 (починаючи з 0.0.6)
-- `bokstaden-release-mldsa65.pub.pem` — публічний ключ, також у репозиторії в [`docs/keys/`](../keys/)
 - `bokstaden-vX.Y.Z.kpz.sigstore.json` — пакет Sigstore (починаючи з 0.0.7)
-- `bokstaden-vX.Y.Z.cdx.json` — SBOM CycloneDX (починаючи з 0.0.7)
+- `bokstaden-vX.Y.Z.cdx.json` — SBOM CycloneDX (починаючи з 0.0.7); він також перелічує Koha і Perl-модулі, які надає Koha
+
+Публічний ключ ML-DSA не беруть зі сторінки випуску: той, хто може змінити файли випуску, може підмінити ключ разом із підписом. Візьміть його з репозиторію на тезі випуску ([`docs/keys/`](../keys/)) і перевірте, що його SHA-256 дорівнює `00680e0d6387e4b21ff34fe154b633a33c86ddfb99d623481ab12d5592d02300`. Випуски від 0.0.6 до 0.0.8 також містять копію ключа; пізніші вже ні.
 
 Починаючи з 0.0.7, `.kpz` також має на GitHub атестацію походження збірки.
 
@@ -52,7 +53,8 @@
 # Контрольна сума
 sha256sum -c bokstaden-vX.Y.Z.kpz.sha256
 
-# Постквантовий (потрібен OpenSSL >= 3.5)
+# Постквантовий (потрібен OpenSSL >= 3.5): ключ із репозиторію, потім підпис
+sha256sum bokstaden-release-mldsa65.pub.pem
 openssl pkeyutl -verify -rawin -pubin -inkey bokstaden-release-mldsa65.pub.pem \
   -in bokstaden-vX.Y.Z.kpz -sigfile bokstaden-vX.Y.Z.kpz.mldsa65.sig
 ```
