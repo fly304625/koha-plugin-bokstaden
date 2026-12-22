@@ -48,7 +48,7 @@
         </li>
     </ol>
 [% END %]
-[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title=txt.page_title %]
+[% BLOCK page %]
     <div lang="[% ui_lang | html %]">
     <h1>Bokstaden</h1>
 
@@ -218,4 +218,8 @@
         </fieldset>
     </form>
     </div>
+[% END %]
+[%# INCLUDE keeps this page's variables away from the wrapper: Koha looks up its stylesheets and scripts by its own "theme". %]
+[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title=txt.page_title %]
+    [% INCLUDE page %]
 [% END %]

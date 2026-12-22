@@ -23,8 +23,9 @@ my $tt = Template->new(
     ABSOLUTE => 1,
     ENCODING => 'UTF-8',
     BLOCKS   => {
-        'wrapper-staff-tool-plugin.inc' => '<title>[% plugin_title | html %]</title>[% content %]',
-        'csrf-token.inc'                => q{},
+        'wrapper-staff-tool-plugin.inc' =>
+            '<title>[% plugin_title | html %]</title><link href="[% theme %].css">[% content %]',
+        'csrf-token.inc' => q{},
     },
 ) or croak Template->error;
 
@@ -45,6 +46,7 @@ sub page {
         = {id => 1, label => 'L1', branchcode => q{}, theme => 'sky', rotate => 1, names => 0, created_on => 'D'};
     my %vars = (
         LANG          => $lang,
+        theme         => 'prog',
         PLUGIN_DIR    => $plugin_dir,
         CLASS         => 'C',
         METHOD        => 'configure',
@@ -86,6 +88,8 @@ for my $koha_lang (sort keys %shown) {
     my $html = page($koha_lang);
 
     like($html, qr/<div\ lang="$lang">/xms, "Koha in '$koha_lang': the page is marked as $lang");
+
+    like($html, qr/<link\ href="prog[.]css">/xms, "Koha in '$koha_lang': Koha's own theme is left alone");
 
     my @missing = grep { index($html, escaped($words{$lang}{$_})) < 0 } sort keys %{$words{$lang}};
     is_deeply(\@missing, [], "Koha in '$koha_lang': every $lang text is on the page");
