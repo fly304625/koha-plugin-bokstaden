@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- The configuration page shows one language, that of the Koha staff interface (English, Swedish or Ukrainian; English for any other), instead of all three side by side. Its words are in `templates/i18n/<language>.inc`. Settings that had no Ukrainian text now have one.
+
 ## [0.0.9] - 2026-12-19
 
 ### Added

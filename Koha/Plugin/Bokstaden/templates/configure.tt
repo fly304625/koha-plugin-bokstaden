@@ -2,63 +2,58 @@
     SPDX-FileCopyrightText: 2026 Serge and the Bokstaden contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 %]
-[% BLOCK theme_name %]
-    [%~ SWITCH t ~%]
-        [%~ CASE 'city' %]Town / Staden
-        [%~ CASE 'dunes' %]Caravan across the dunes / Karavanen över dynerna
-        [%~ CASE 'deep' %]Undersea expedition / Undervattensexpeditionen
-        [%~ CASE 'sky' %]Sky islands / Himmelsöarna
-    [%~ END ~%]
-[% END %]
+[%# One language at a time: Koha's interface language, or English where there is no translation. %]
+[% ui_lang = LANG.match('^(sv|uk)(?:-|$)').0 || 'en' %]
+[% PROCESS "$PLUGIN_DIR/templates/i18n/${ui_lang}.inc" %]
+[% BLOCK theme_name %][% key = "theme_$t" %][% txt.$key | html %][% END %]
 [% BLOCK screen_fields %]
     <ol>
         <li>
-            <label for="label-[% sid | html %]">Name / Namn / Назва:</label>
+            <label for="label-[% sid | html %]">[% txt.name | html %]:</label>
             <input type="text" id="label-[% sid | html %]" name="label" maxlength="64" required
                    value="[% s.label | html %]" />
-            <div class="hint">For the staff only; the screen does not show it. / Bara för personalen; skärmen visar det inte. / Лише для персоналу; екран її не показує.</div>
+            <div class="hint">[% txt.name_hint | html %]</div>
         </li>
         <li>
-            <label for="branchcode-[% sid | html %]">Camera on / Kameran på / Камера на:</label>
+            <label for="branchcode-[% sid | html %]">[% txt.camera_on | html %]:</label>
             <select id="branchcode-[% sid | html %]" name="branchcode">
-                <option value="">Whole town / Hela staden / Усе місто</option>
+                <option value="">[% txt.whole_town | html %]</option>
                 [% FOREACH b IN branches %]
                     <option value="[% b.code | html %]"[% IF b.code == s.branchcode %] selected="selected"[% END %]>[% b.name | html %]</option>
                 [% END %]
             </select>
         </li>
         <li>
-            <label for="theme-[% sid | html %]">World / Värld / Світ:</label>
+            <label for="theme-[% sid | html %]">[% txt.world | html %]:</label>
             <select id="theme-[% sid | html %]" name="theme">
-                <option value="">Library default / Bibliotekets standard / Типовий для бібліотеки</option>
+                <option value="">[% txt.library_default | html %]</option>
                 [% FOREACH theme IN themes %]
                     <option value="[% theme | html %]"[% IF theme == s.theme %] selected="selected"[% END %]>[% PROCESS theme_name t=theme %]</option>
                 [% END %]
             </select>
         </li>
         <li>
-            <label for="rotate-[% sid | html %]">Camera / Kamera / Камера:</label>
+            <label for="rotate-[% sid | html %]">[% txt.camera | html %]:</label>
             <select id="rotate-[% sid | html %]" name="rotate">
-                <option value="1"[% IF s.rotate == 1 %] selected="selected"[% END %]>Turns slowly / Vrids långsamt / Повільно обертається</option>
-                <option value="0"[% IF s.rotate == 0 %] selected="selected"[% END %]>Stands still / Står still / Нерухома</option>
+                <option value="1"[% IF s.rotate == 1 %] selected="selected"[% END %]>[% txt.camera_turns | html %]</option>
+                <option value="0"[% IF s.rotate == 0 %] selected="selected"[% END %]>[% txt.camera_still | html %]</option>
             </select>
         </li>
         <li>
-            <label for="names-[% sid | html %]">District names / Distriktsnamn / Назви районів:</label>
+            <label for="names-[% sid | html %]">[% txt.district_names | html %]:</label>
             <select id="names-[% sid | html %]" name="names">
-                <option value="1"[% IF s.names == 1 %] selected="selected"[% END %]>Shown / Visas / Показувати</option>
-                <option value="0"[% IF s.names == 0 %] selected="selected"[% END %]>Hidden / Dolda / Приховати</option>
+                <option value="1"[% IF s.names == 1 %] selected="selected"[% END %]>[% txt.shown | html %]</option>
+                <option value="0"[% IF s.names == 0 %] selected="selected"[% END %]>[% txt.hidden | html %]</option>
             </select>
         </li>
     </ol>
 [% END %]
-[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Bokstaden: configuration" %]
+[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title=txt.page_title %]
+    <div lang="[% ui_lang | html %]">
     <h1>Bokstaden</h1>
 
     <p>
-        Team mode is active: only per-branch totals are used. No data about individual staff members is stored.
-        <br />
-        <span lang="sv">Lagläget är aktivt: endast summor per filial används. Inga uppgifter om enskilda anställda lagras.</span>
+        [% txt.team_mode | html %]
     </p>
 
     [% IF errors.size %]
@@ -84,7 +79,7 @@
         <fieldset class="rows">
             <ol>
                 <li>
-                    <label for="default_theme">Default world / Standardvärld:</label>
+                    <label for="default_theme">[% txt.default_theme | html %]:</label>
                     <select id="default_theme" name="default_theme">
                         [% FOREACH theme IN themes %]
                             [% IF theme == config.default_theme %]
@@ -94,73 +89,64 @@
                             [% END %]
                         [% END %]
                     </select>
-                    <div class="hint">Each staff member can pick another world in their own browser; the rules are the same in every world. / Varje anställd kan välja en annan värld i sin egen webbläsare; reglerna är desamma i alla världar.</div>
+                    <div class="hint">[% txt.default_theme_hint | html %]</div>
                 </li>
                 <li>
-                    <label for="thanks_mode">Thanks limit / Gräns för tack / Ліміт подяк:</label>
+                    <label for="thanks_mode">[% txt.thanks_mode | html %]:</label>
                     <select id="thanks_mode" name="thanks_mode" aria-describedby="thanks_mode_hint">
                         [% FOREACH mode IN thanks_modes %]
                             <option value="[% mode | html %]"[% IF mode == config.thanks_mode %] selected="selected"[% END %]>
                                 [%~ IF mode == 'session' ~%]
-                                    One per login session and branch a day / Ett per inloggning och filial om dagen / Одна на день від сесії для кожної філії
+                                    [% txt.thanks_mode_session | html %]
                                 [%~ ELSE ~%]
-                                    Per branch only (recommended) / Bara per filial (rekommenderas) / Лише на філію (рекомендовано)
+                                    [% txt.thanks_mode_district | html %]
                                 [%~ END ~%]
                             </option>
                         [% END %]
                     </select>
                     <div class="hint" id="thanks_mode_hint">
-                        Per branch only: the server counts only how many thanks a branch received today and stores nothing about who thanked; the browser remembers which branches it thanked.
-                        One per session: also stops the same login session from thanking a branch twice. For that the server keeps, until the end of the day, a keyed mark of the session and the thanked branch. During that day, someone with access to the database and Koha's session table could find out which branches a session thanked. The marks are deleted when the day changes.
+                        [% txt.thanks_mode_hint_district | html %]
                         <br />
-                        <span lang="sv">Bara per filial: servern räknar bara hur många tack en filial fått i dag och sparar inget om vem som tackade; webbläsaren minns vilka filialer den tackat.
-                        Ett per inloggning: hindrar också samma inloggning från att tacka en filial två gånger. För det sparar servern dagen ut ett nyckelat märke av sessionen och den tackade filialen. Under den dagen kan den som har åtkomst till databasen och Kohas sessionstabell ta reda på vilka filialer en session tackade. Märkena raderas när dagen byts.</span>
-                        <br />
-                        <span lang="uk">Лише на філію: сервер рахує тільки, скільки подяк філія отримала сьогодні, і нічого не зберігає про те, хто дякував; браузер пам'ятає, яким філіям уже подякував.
-                        Одна від сесії: ще й не дає тій самій сесії подякувати філії двічі. Для цього сервер до кінця дня зберігає ключовану позначку сесії й філії. Протягом цього дня людина з доступом до бази даних і таблиці сесій Koha може дізнатися, яким філіям дякувала сесія. Позначки видаляються зі зміною дня.</span>
+                        [% txt.thanks_mode_hint_session | html %]
                     </div>
                 </li>
                 <li>
-                    <label for="thanks_per_day">Thanks a branch can receive per day / Tack en filial kan få per dag / Подяк, які філія може отримати за день:</label>
+                    <label for="thanks_per_day">[% txt.thanks_per_day | html %]:</label>
                     <input type="number" id="thanks_per_day" name="thanks_per_day" min="1" max="500" required
                            value="[% config.thanks_per_day | html %]" />
                 </li>
                 <li>
-                    <label for="k_threshold">Hide counts below / Dölj antal under:</label>
+                    <label for="k_threshold">[% txt.k_threshold | html %]:</label>
                     <input type="number" id="k_threshold" name="k_threshold" min="3" max="50" required
                            value="[% config.k_threshold | html %]" />
                 </li>
                 <li>
-                    <label for="holds_waiting_days">Hold is "old" after (days) / Reservation är "gammal" efter (dagar):</label>
+                    <label for="holds_waiting_days">[% txt.holds_waiting_days | html %]:</label>
                     <input type="number" id="holds_waiting_days" name="holds_waiting_days" min="1" max="30" required
                            value="[% config.holds_waiting_days | html %]" />
                 </li>
                 <li>
-                    <label for="retention_daily_days">Keep daily totals (days) / Spara dagliga summor (dagar):</label>
+                    <label for="retention_daily_days">[% txt.retention_daily_days | html %]:</label>
                     <input type="number" id="retention_daily_days" name="retention_daily_days" min="30" max="1825" required
                            value="[% config.retention_daily_days | html %]" />
                 </li>
                 <li>
-                    <label for="retention_personal_days">Keep personal counters (days) / Spara personliga räknare (dagar):</label>
+                    <label for="retention_personal_days">[% txt.retention_personal_days | html %]:</label>
                     <input type="number" id="retention_personal_days" name="retention_personal_days" min="7" max="365" required
                            value="[% config.retention_personal_days | html %]" />
                 </li>
                 <li>
-                    <label for="display_mode">Lobby screens / Skärmar i entrén / Екрани в холі:</label>
+                    <label for="display_mode">[% txt.screens | html %]:</label>
                     <select id="display_mode" name="display_mode" aria-describedby="display_mode_hint">
-                        <option value="0"[% IF config.display_mode == 0 %] selected="selected"[% END %]>Off / Av / Вимкнено</option>
-                        <option value="1"[% IF config.display_mode == 1 %] selected="selected"[% END %]>On / På / Увімкнено</option>
+                        <option value="0"[% IF config.display_mode == 0 %] selected="selected"[% END %]>[% txt.off | html %]</option>
+                        <option value="1"[% IF config.display_mode == 1 %] selected="selected"[% END %]>[% txt.on | html %]</option>
                     </select>
                     <div class="hint" id="display_mode_hint">
-                        A lobby screen shows the town without a staff login, through its own secret link (below). It shows a picture only: no numbers, no titles, no patrons.
-                        <br />
-                        <span lang="sv">En skärm i entrén visar staden utan inloggning, via sin egen hemliga länk (nedan). Den visar bara en bild: inga siffror, inga titlar, inga låntagare.</span>
-                        <br />
-                        <span lang="uk">Екран у холі показує місто без входу персоналу, через власне секретне посилання (нижче). Лише картинка: без чисел, назв книжок і читачів.</span>
+                        [% txt.display_mode_hint | html %]
                     </div>
                 </li>
                 <li>
-                    <label for="cache_seconds">Refresh interval (seconds) / Uppdateringsintervall (sekunder):</label>
+                    <label for="cache_seconds">[% txt.cache_seconds | html %]:</label>
                     <input type="number" id="cache_seconds" name="cache_seconds" min="30" max="600" required
                            value="[% config.cache_seconds | html %]" />
                 </li>
@@ -168,39 +154,31 @@
         </fieldset>
 
         <fieldset class="action">
-            <input type="submit" class="btn btn-primary" value="Save / Spara" />
+            <input type="submit" class="btn btn-primary" value="[% txt.save | html %]" />
         </fieldset>
     </form>
 
-    <h2 id="screens">Lobby screens / Skärmar i entrén / Екрани в холі</h2>
+    <h2 id="screens">[% txt.screens | html %]</h2>
 
     [% IF new_link %]
         <div class="alert alert-success" role="status">
             <p>
-                <label for="new_link">Open this link in the screen's browser. It is shown only now: copy it before you leave this page.</label>
-                <br />
-                <span lang="sv">Öppna länken i skärmens webbläsare. Den visas bara nu: kopiera den innan du lämnar sidan.</span>
-                <br />
-                <span lang="uk">Відкрийте це посилання в браузері екрана. Воно показується лише зараз: скопіюйте його, перш ніж піти з цієї сторінки.</span>
+                <label for="new_link">[% txt.new_link | html %]</label>
             </p>
             <input type="text" id="new_link" readonly="readonly" size="100" value="[% new_link | html %]" />
-            <p class="hint">Anyone with the link sees the screen's picture. If it leaks, make a new link or remove the screen. / Den som har länken ser skärmens bild. Om den läcker, skapa en ny länk eller ta bort skärmen. / Будь-хто з посиланням бачить картинку екрана. Якщо воно потрапило не туди, створіть нове посилання або видаліть екран.</p>
+            <p class="hint">[% txt.new_link_hint | html %]</p>
         </div>
     [% END %]
 
     [% IF screen_errors.size %]
         <div class="alert alert-warning" role="alert">
-            Check / Kontrollera / Перевірте: [% screen_errors.join(', ') | html %]
+            [% txt.check | html %]: [% screen_errors.join(', ') | html %]
         </div>
     [% END %]
 
     [% IF config.display_mode != 1 %]
         <div class="alert alert-info">
-            Lobby screens are off: their links show nothing until you switch them on above.
-            <br />
-            <span lang="sv">Skärmar i entrén är avstängda: länkarna visar inget förrän du slår på dem ovan.</span>
-            <br />
-            <span lang="uk">Екрани в холі вимкнено: їхні посилання нічого не показують, доки ви не ввімкнете їх вище.</span>
+            [% txt.screens_off | html %]
         </div>
     [% END %]
 
@@ -214,14 +192,14 @@
                 <legend>[% s.label | html %]</legend>
                 [% PROCESS screen_fields sid=s.id %]
                 <p class="hint">
-                    Added / Tillagd / Додано: [% s.created_on | html %].
-                    Last seen / Senast sedd / Востаннє на зв'язку: [% IF s.last_seen %][% s.last_seen | html %][% ELSE %]never / aldrig / ніколи[% END %].
+                    [% txt.added | html %]: [% s.created_on | html %].
+                    [% txt.last_seen | html %]: [% IF s.last_seen %][% s.last_seen | html %][% ELSE %][% txt.never | html %][% END %].
                 </p>
             </fieldset>
             <fieldset class="action">
-                <button type="submit" class="btn btn-primary" name="op" value="cud-screen-update">Save / Spara / Зберегти</button>
-                <button type="submit" class="btn btn-default" name="op" value="cud-screen-new-link">New link (the old one stops working) / Ny länk (den gamla slutar fungera) / Нове посилання (старе перестане працювати)</button>
-                <button type="submit" class="btn btn-default" name="op" value="cud-screen-remove">Remove / Ta bort / Видалити</button>
+                <button type="submit" class="btn btn-primary" name="op" value="cud-screen-update">[% txt.save | html %]</button>
+                <button type="submit" class="btn btn-default" name="op" value="cud-screen-new-link">[% txt.make_new_link | html %]</button>
+                <button type="submit" class="btn btn-default" name="op" value="cud-screen-remove">[% txt.remove | html %]</button>
             </fieldset>
         </form>
     [% END %]
@@ -232,11 +210,12 @@
         <input type="hidden" name="op" value="cud-screen-add" />
         [% INCLUDE 'csrf-token.inc' %]
         <fieldset class="rows">
-            <legend>Add a screen / Lägg till en skärm / Додати екран</legend>
+            <legend>[% txt.add_screen | html %]</legend>
             [% PROCESS screen_fields sid='new' s={ rotate => 1, names => 1 } %]
         </fieldset>
         <fieldset class="action">
-            <input type="submit" class="btn btn-primary" value="Add and show the link / Lägg till och visa länken / Додати й показати посилання" />
+            <input type="submit" class="btn btn-primary" value="[% txt.add_and_show | html %]" />
         </fieldset>
     </form>
+    </div>
 [% END %]

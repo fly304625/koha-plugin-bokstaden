@@ -14,6 +14,7 @@ requires 'Try::Tiny';
 
 on 'test' => sub {
     requires 'DBD::SQLite';
+    requires 'Template';
     requires 'Test::Exception';
     requires 'Test::More';
 };
