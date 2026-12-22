@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/build-kpz.sh` writes only the file name into the `.kpz.sha256`, not the path on the build machine, so `sha256sum -c` works for whoever downloads it.
+
 ## [0.0.10] - 2026-12-22
 
 ### Changed

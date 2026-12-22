@@ -26,4 +26,5 @@ mkdir -p "$OUT"
 KPZ="$(cd "$OUT" && pwd)/bokstaden-v$VERSION.kpz"
 rm -f "$KPZ"
 (cd "$STAGE" && find Koha -type f | LC_ALL=C sort | TZ=UTC zip -X -q -D "$KPZ" -@)
-sha256sum "$KPZ" | tee "$KPZ.sha256"
+# Only the file name, not the path, so that "sha256sum -c" works wherever the two files are downloaded.
+(cd "$(dirname "$KPZ")" && sha256sum "$(basename "$KPZ")") | tee "$KPZ.sha256"
