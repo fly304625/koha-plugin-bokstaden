@@ -19,7 +19,7 @@ use Koha::Plugin::Bokstaden::Screens;
 use Koha::Plugin::Bokstaden::Snapshot;
 use Koha::Plugin::Bokstaden::Town;
 
-our $VERSION         = '0.0.9';
+our $VERSION         = '0.0.10';
 our $MINIMUM_VERSION = '24.11.00.000';
 
 # The Koha plugin API reads these package variables.
@@ -27,7 +27,7 @@ our $metadata = {    ## no critic (Variables::ProhibitPackageVars)
     name            => 'Bokstaden',
     author          => 'Serge and the Bokstaden contributors',
     date_authored   => '2026-12-16',
-    date_updated    => '2026-12-19',
+    date_updated    => '2026-12-22',
     minimum_version => $MINIMUM_VERSION,
     maximum_version => undef,
     version         => $VERSION,

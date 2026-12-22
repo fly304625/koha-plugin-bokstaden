@@ -1,6 +1,6 @@
 {
   "name": "koha-plugin-bokstaden-frontend",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "description": "Frontend of the Bokstaden plugin for Koha",
   "license": "GPL-3.0-or-later",
